@@ -214,14 +214,15 @@ export const MonthlyMeetingPresentationHub: React.FC = () => {
       ]
     },
     {
-      id: "ajun",
-      name: "Mas Ajun",
+      id: "stevy",
+      name: "Stevy",
       role: "Content Creator Cabang",
       branch: "Purbalingga (PBG)",
-      avatarText: "AJ",
+      avatarText: "ST",
       badge: "CC Purbalingga",
+      statusAwalMasuk: "PIC Baru Purbalingga menggantikan Ajun",
       capaianNovember: [
-        "Memproduksi 24 video Reels di bulan November 2026 untuk akun @iseeyou.purbalingga.",
+        "Meneruskan pengelolaan konten akun @iseeyou.purbalingga dengan capaian 24 video Reels di bulan November 2026.",
         "Basis pengikut Instagram tumbuh mencapai 6.305 followers per 29–30 November 2026.",
         "Konten sketsa relatable customer lokal Purbalingga dan edukasi lensa anti radiasi mencatat retensi tinggi.",
         "Konsisten mengisi log rekap harian dan evaluasi ritme 3 hari tepat waktu."
@@ -341,14 +342,15 @@ export const MonthlyMeetingPresentationHub: React.FC = () => {
       ]
     },
     {
-      id: "febi",
-      name: "Mba Febi",
+      id: "izza",
+      name: "Izza",
       role: "Content Creator Cabang",
       branch: "Wonosobo (WNS)",
-      avatarText: "FB",
+      avatarText: "IZ",
       badge: "CC Wonosobo",
+      statusAwalMasuk: "PIC Baru Wonosobo menggantikan Febi",
       capaianNovember: [
-        "Memproduksi 19 entri laporan konten Reels di akun @iseeyou.wonosobo sepanjang November 2026.",
+        "Meneruskan pengelolaan konten akun @iseeyou.wonosobo dengan 19 entri laporan konten Reels sepanjang November 2026.",
         "Reels edukasi 'Pov ketika tau minusnya' menghasilkan interaksi lokal yang sangat kuat di Wonosobo.",
         "Followers tumbuh stabil mencapai 1.295 followers di pasar kota dingin Wonosobo.",
         "Materi konten tips merawat kacamata saat kabut/hujan mendapat respons konsultasi DM tinggi."

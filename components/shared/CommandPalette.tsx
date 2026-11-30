@@ -61,10 +61,10 @@ const MODULES = [
 const SEARCHABLE_PICS = [
   { name: 'Ilya', branch: 'Purwokerto (Pusat)', role: 'PIC Konten Reels', path: '/content?branch=purwokerto' },
   { name: 'Nuha', branch: 'Purwokerto (Pusat)', role: 'PIC Konten Story IG', path: '/dashboard?branch=purwokerto' },
-  { name: 'Ajun', branch: 'Purbalingga', role: 'PIC Konten Reels & TikTok', path: '/content?branch=purbalingga' },
+  { name: 'Stevy', branch: 'Purbalingga', role: 'PIC Konten Reels & TikTok', path: '/content?branch=purbalingga' },
   { name: 'Amanda', branch: 'Lunar Eyewear Tegal', role: 'PIC Konten Reels & TikTok', path: '/content?branch=lunar_tegal' },
   { name: 'Intan', branch: 'Cilacap', role: 'PIC Konten Reels & TikTok', path: '/content?branch=cilacap' },
-  { name: 'Febi', branch: 'Wonosobo', role: 'PIC Konten Reels & TikTok', path: '/content?branch=wonosobo' },
+  { name: 'Izza', branch: 'Wonosobo', role: 'PIC Konten Reels & TikTok', path: '/content?branch=wonosobo' },
   { name: 'Yossika', branch: 'Marketing Pusat', role: 'PIC Sentral Model & Sponsorship', path: '/communication-center' },
 ];
 

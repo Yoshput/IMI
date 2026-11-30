@@ -52,7 +52,7 @@ export const BRANCH_LOCATIONS: BranchData[] = [
     activeCampaign: "Katalog Restock Frame Korean Aesthetic",
     operationalHours: "09.00 – 21.00 WIB",
     services: ["Refraksi Mata Gratis", "Display Oval Modern", "Garansi Fitting Frame"],
-    picName: "Ajun / Juna (Reels)",
+    picName: "Stevy (Reels PBG)",
     highlightNotes:
       "Interior display oval modern dan pencahayaan kurva. Konten carousel foto frame titanium restock paling diminati.",
   },
@@ -88,7 +88,7 @@ export const BRANCH_LOCATIONS: BranchData[] = [
     activeCampaign: "Weekend Eyewear Community & Cek Mata Gratis",
     operationalHours: "09.00 – 21.00 WIB",
     services: ["Periksa Mata Komputer", "Lensa Anti Embun Dataran Tinggi", "Fitting Anak & Dewasa"],
-    picName: "Febi (Reels WNS)",
+    picName: "Izza (Reels WNS)",
     highlightNotes:
       "Outlet area dataran tinggi dengan basis pelanggan setia. Fokus pada edukasi perawatan kacamata anti embun dan anti gores.",
   },

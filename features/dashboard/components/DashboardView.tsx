@@ -106,7 +106,7 @@ export const DashboardView: React.FC = () => {
       case "purbalingga":
         return {
           branchTitle: "Optik I See You Purbalingga",
-          contextSubtitle: "Optik I See You Purbalingga · PIC: Ajun (Reels & TikTok)",
+          contextSubtitle: "Optik I See You Purbalingga · PIC: Stevy (Reels & TikTok)",
           totalPublished: 7,
           targetQuota: 3,
           achieved: true,
@@ -129,7 +129,7 @@ export const DashboardView: React.FC = () => {
             {
               id: "m-reach-pbg",
               key: "weekly_reach",
-              label: "Produksi Reels PBG (Ajun)",
+              label: "Produksi Reels PBG (Stevy)",
               value: 7,
               unit: "video reels",
               previousValue: 5,
@@ -152,7 +152,7 @@ export const DashboardView: React.FC = () => {
               source: "sheets_sync" as const,
               sourceLabel: "Audit Kepatuhan Sheets PBG",
               isDemo: false,
-              notes: "Ajun mencatat rekap harian tertib setiap hari kerja.",
+              notes: "Stevy mencatat rekap harian tertib setiap hari kerja.",
             },
             {
               id: "m-engagement-pbg",
@@ -270,7 +270,7 @@ export const DashboardView: React.FC = () => {
       case "wonosobo":
         return {
           branchTitle: "Optik I See You Wonosobo",
-          contextSubtitle: "Optik I See You Wonosobo · PIC: Febi (Reels & TikTok)",
+          contextSubtitle: "Optik I See You Wonosobo · PIC: Izza (Reels & TikTok)",
           totalPublished: 6,
           targetQuota: 2,
           achieved: true,
@@ -293,7 +293,7 @@ export const DashboardView: React.FC = () => {
             {
               id: "m-reach-wns",
               key: "weekly_reach",
-              label: "Produksi Reels WNS (Febi)",
+              label: "Produksi Reels WNS (Izza)",
               value: 6,
               unit: "video reels",
               previousValue: 5,
@@ -316,7 +316,7 @@ export const DashboardView: React.FC = () => {
               source: "sheets_sync" as const,
               sourceLabel: "Audit Kepatuhan Sheets WNS",
               isDemo: false,
-              notes: "Febi mencatat rekap harian tertib dan tepat waktu setiap hari.",
+              notes: "Izza mencatat rekap harian tertib dan tepat waktu setiap hari.",
             },
             {
               id: "m-engagement-wns",

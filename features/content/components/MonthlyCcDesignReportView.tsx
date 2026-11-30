@@ -718,13 +718,13 @@ export const MonthlyCcDesignReportView: React.FC<MonthlyCcDesignReportViewProps>
         </div>
       </div>
 
-      {/* SECTION 2B: Rekap Performa Video Reels Cabang (Amanda, Ilya, Febi, Ajun, Intan) */}
+      {/* SECTION 2B: Rekap Performa Video Reels Cabang (Amanda, Ilya, Izza, Stevy, Intan) */}
       <div className="p-4 rounded-xl border border-border bg-surface shadow-2xs space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border pb-3">
           <div>
             <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
               <Instagram className="w-4 h-4 text-pink-600" />
-              <span>Section 2B — Rekap Performa Video Reels Cabang (Amanda, Ilya, Febi, Ajun)</span>
+              <span>Section 2B — Rekap Performa Video Reels Cabang (Amanda, Ilya, Izza, Stevy, Intan)</span>
             </h3>
             <p className="text-xs text-foreground-secondary mt-0.5">
               Evaluasi kuota dan capaian engagement PIC Video Reels di tiap cabang jaringan Optik I See You &amp; Lunar Eyewear ({activePeriodLabel}).

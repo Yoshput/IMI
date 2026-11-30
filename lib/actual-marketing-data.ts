@@ -163,7 +163,7 @@ export const ACTUAL_WEEKLY_REPORT: WeeklyReport = {
     "Produksi Story Purwokerto (Nuha) konsisten dengan 63 story diunggah pada Siklus 15 dan 25 DM konsultasi masuk.",
     "PIC Amanda (Lunar Eyewear Tegal) mencatatkan konsistensi pelaporan 100% dengan followers 4.176 akun.",
     "PIC Intan (Cilacap) mempertahankan stabilitas konten cabang Cilacap dengan 29 entri laporan di bulan November dan 7.412 followers.",
-    "PIC Ajun (Purbalingga) dan Febi (Wonosobo) aktif menjaga ritme posting dan evaluasi di masing-masing kota.",
+    "PIC Stevy (Purbalingga) dan Izza (Wonosobo) aktif menjaga ritme posting dan evaluasi di masing-masing kota.",
     "Aset digital web photobooth melampaui 1.000 sesi (1.093 sesi) dan 40 foto dibagikan.",
   ],
   kendala: [
@@ -178,9 +178,9 @@ export const ACTUAL_WEEKLY_REPORT: WeeklyReport = {
     "Integrasi katalog marketplace 40 produk Clarity Series dan promo akhir tahun di landing page.",
   ],
   masukanTim: [
-    "Ajun (PBG): Konten POV store dan tren audio lokal efektif mendongkrak interaksi audiens Purbalingga.",
+    "Stevy (PBG): Konten POV store dan tren audio lokal efektif mendongkrak interaksi audiens Purbalingga.",
     "Intan (CLP): Respon konsultasi kacamata silinder di Cilacap mulai meningkat, butuh stok frame oval pastel lebih banyak.",
-    "Febi (WNS): Audiens Wonosobo antusias dengan konten tips merawat lensa di musim hujan.",
+    "Izza (WNS): Audiens Wonosobo antusias dengan konten tips merawat lensa di musim hujan.",
     "Amanda (TGL): Konten harga terjangkau dan fitting kacamata Lunar Eyewear konsisten menghasilkan kunjungan fisik.",
   ],
   aiAnalysis: [

@@ -1,5 +1,5 @@
 {
-  "syncTimestamp": "2026-11-30T06:30:12.050Z",
+  "syncTimestamp": "2026-11-30T09:51:31.937Z",
   "sourceUrl": "https://docs.google.com/spreadsheets/d/1BU0fIDP656Y-eue55bWVSxeaixSeFJwR3GP1n8kwBYc/edit?usp=sharing",
   "officialAccounts": [
     {
@@ -14,7 +14,7 @@
       "handle": "@iseeyou.purbalingga",
       "url": "https://www.instagram.com/iseeyou.purbalingga/",
       "city": "Purbalingga",
-      "pic": "Ajun"
+      "pic": "Stevy"
     },
     {
       "name": "Optik I See You Cilacap",
@@ -28,7 +28,7 @@
       "handle": "@iseeyou.wonosobo",
       "url": "https://www.instagram.com/iseeyou.wonosobo/",
       "city": "Wonosobo",
-      "pic": "Febi"
+      "pic": "Izza"
     },
     {
       "name": "Lunar Eyewear Tegal (Second Brand)",
@@ -64,7 +64,7 @@
       "whatsappReminder": "Halo Ilya, mengingatkan untuk pengisian laporan harian di Spreadsheet \"Rekap PWT\". Data terakhir tercatat per tanggal 2026-11-27. Mohon diupdate sebelum meeting evaluasi mingguan ya. Terima kasih!"
     },
     {
-      "pic": "Ajun",
+      "pic": "Stevy",
       "role": "Rekap Reels PBG",
       "branch": "Purbalingga",
       "sheetKey": "Rekap PBG",
@@ -73,7 +73,7 @@
       "isUpToDate": true,
       "daysBehind": 1,
       "statusText": "Lengkap & Up-to-date",
-      "whatsappReminder": "Halo Ajun, mengingatkan untuk pengisian laporan harian di Spreadsheet \"Rekap PBG\". Data terakhir tercatat per tanggal 2026-11-29. Mohon diupdate sebelum meeting evaluasi mingguan ya. Terima kasih!"
+      "whatsappReminder": "Halo Stevy, mengingatkan untuk pengisian laporan harian di Spreadsheet \"Rekap PBG\". Data terakhir tercatat per tanggal 2026-11-29. Mohon diupdate sebelum meeting evaluasi mingguan ya. Terima kasih!"
     },
     {
       "pic": "Amanda",
@@ -100,7 +100,7 @@
       "whatsappReminder": "Halo Intan, mengingatkan untuk pengisian laporan harian di Spreadsheet \"Rekap CLP\". Data terakhir tercatat per tanggal 2026-11-29. Mohon diupdate sebelum meeting evaluasi mingguan ya. Terima kasih!"
     },
     {
-      "pic": "Febi",
+      "pic": "Izza",
       "role": "Rekap Reels WNS",
       "branch": "Wonosobo",
       "sheetKey": "Rekap WNS",
@@ -109,7 +109,7 @@
       "isUpToDate": true,
       "daysBehind": 1,
       "statusText": "Lengkap & Up-to-date",
-      "whatsappReminder": "Halo Febi, mengingatkan untuk pengisian laporan harian di Spreadsheet \"Rekap WNS\". Data terakhir tercatat per tanggal 2026-11-29. Mohon diupdate sebelum meeting evaluasi mingguan ya. Terima kasih!"
+      "whatsappReminder": "Halo Izza, mengingatkan untuk pengisian laporan harian di Spreadsheet \"Rekap WNS\". Data terakhir tercatat per tanggal 2026-11-29. Mohon diupdate sebelum meeting evaluasi mingguan ya. Terima kasih!"
     }
   ],
   "storyData": [
@@ -9167,7 +9167,7 @@
         "branch": "Purbalingga",
         "branchKey": "PBG",
         "city": "Purbalingga",
-        "pic": "Ajun",
+        "pic": "Stevy",
         "timestamp": "2026-11-19",
         "reportDate": "2026-11-19",
         "uploadDate": "2026-11-19",
@@ -9398,7 +9398,7 @@
         "branch": "Purbalingga",
         "branchKey": "PBG",
         "city": "Purbalingga",
-        "pic": "Ajun",
+        "pic": "Stevy",
         "timestamp": "2026-11-11",
         "reportDate": "2026-11-11",
         "uploadDate": "2026-11-11",
@@ -10031,7 +10031,7 @@
         "branch": "Purbalingga",
         "branchKey": "PBG",
         "city": "Purbalingga",
-        "pic": "Ajun",
+        "pic": "Stevy",
         "timestamp": "2026-10-14",
         "reportDate": "2026-10-14",
         "uploadDate": "2026-10-14",
@@ -10750,7 +10750,7 @@
         "branch": "Purbalingga",
         "branchKey": "PBG",
         "city": "Purbalingga",
-        "pic": "Ajun",
+        "pic": "Stevy",
         "timestamp": "2026-09-17",
         "reportDate": "2026-09-17",
         "uploadDate": "2026-09-17",
@@ -11495,7 +11495,7 @@
         "branch": "Purbalingga",
         "branchKey": "PBG",
         "city": "Purbalingga",
-        "pic": "Ajun",
+        "pic": "Stevy",
         "timestamp": "2026-08-19",
         "reportDate": "2026-08-19",
         "uploadDate": "2026-08-19",
@@ -11581,7 +11581,7 @@
         "branch": "Purbalingga",
         "branchKey": "PBG",
         "city": "Purbalingga",
-        "pic": "Ajun",
+        "pic": "Stevy",
         "timestamp": "2026-08-18",
         "reportDate": "2026-08-18",
         "uploadDate": "2026-08-18",
@@ -11783,7 +11783,7 @@
         "branch": "Purbalingga",
         "branchKey": "PBG",
         "city": "Purbalingga",
-        "pic": "Ajun",
+        "pic": "Stevy",
         "timestamp": "2026-08-11",
         "reportDate": "2026-08-11",
         "uploadDate": "2026-08-11",
@@ -12183,7 +12183,7 @@
         "branch": "Purbalingga",
         "branchKey": "PBG",
         "city": "Purbalingga",
-        "pic": "Ajun",
+        "pic": "Stevy",
         "timestamp": "2026-07-28",
         "reportDate": "2026-07-28",
         "uploadDate": "2026-07-28",
@@ -12384,7 +12384,7 @@
         "branch": "Purbalingga",
         "branchKey": "PBG",
         "city": "Purbalingga",
-        "pic": "Ajun",
+        "pic": "Stevy",
         "timestamp": "2026-07-21",
         "reportDate": "2026-07-21",
         "uploadDate": "2026-07-21",
@@ -12412,7 +12412,7 @@
         "branch": "Purbalingga",
         "branchKey": "PBG",
         "city": "Purbalingga",
-        "pic": "Ajun",
+        "pic": "Stevy",
         "timestamp": "2026-07-20",
         "reportDate": "2026-07-20",
         "uploadDate": "2026-07-20",
@@ -12700,7 +12700,7 @@
         "branch": "Purbalingga",
         "branchKey": "PBG",
         "city": "Purbalingga",
-        "pic": "Ajun",
+        "pic": "Stevy",
         "timestamp": "2026-07-08",
         "reportDate": "2026-07-08",
         "uploadDate": "2026-07-08",
@@ -12756,7 +12756,7 @@
         "branch": "Purbalingga",
         "branchKey": "PBG",
         "city": "Purbalingga",
-        "pic": "Ajun",
+        "pic": "Stevy",
         "timestamp": "2026-07-06",
         "reportDate": "2026-07-06",
         "uploadDate": "2026-07-06",
@@ -12987,7 +12987,7 @@
         "branch": "Purbalingga",
         "branchKey": "PBG",
         "city": "Purbalingga",
-        "pic": "Ajun",
+        "pic": "Stevy",
         "timestamp": "2026-07-01",
         "reportDate": "2026-07-01",
         "uploadDate": "2026-07-01",
@@ -13044,7 +13044,7 @@
         "branch": "Purbalingga",
         "branchKey": "PBG",
         "city": "Purbalingga",
-        "pic": "Ajun",
+        "pic": "Stevy",
         "timestamp": "2026-06-30",
         "reportDate": "2026-06-30",
         "uploadDate": "2026-06-30",
@@ -13333,7 +13333,7 @@
         "branch": "Purbalingga",
         "branchKey": "PBG",
         "city": "Purbalingga",
-        "pic": "Ajun",
+        "pic": "Stevy",
         "timestamp": "2026-06-19",
         "reportDate": "2026-06-19",
         "uploadDate": "2026-06-19",
@@ -26084,7 +26084,7 @@
         "branch": "Wonosobo",
         "branchKey": "WNS",
         "city": "Wonosobo",
-        "pic": "Febi",
+        "pic": "Izza",
         "timestamp": "2026-09-28",
         "reportDate": "2026-09-28",
         "uploadDate": "2026-09-28",
@@ -27561,7 +27561,7 @@
         "branch": "Wonosobo",
         "branchKey": "WNS",
         "city": "Wonosobo",
-        "pic": "Febi",
+        "pic": "Izza",
         "timestamp": "2026-07-30",
         "reportDate": "2026-07-30",
         "uploadDate": "2026-07-30",
@@ -28052,7 +28052,7 @@
         "branch": "Wonosobo",
         "branchKey": "WNS",
         "city": "Wonosobo",
-        "pic": "Febi",
+        "pic": "Izza",
         "timestamp": "2026-07-10",
         "reportDate": "2026-07-10",
         "uploadDate": "2026-07-10",
@@ -28250,7 +28250,7 @@
         "branch": "Wonosobo",
         "branchKey": "WNS",
         "city": "Wonosobo",
-        "pic": "Febi",
+        "pic": "Izza",
         "timestamp": "2026-07-07",
         "reportDate": "2026-07-07",
         "uploadDate": "2026-07-07",
@@ -37353,7 +37353,7 @@
       "followers": 6305,
       "followersFormatted": "6.305",
       "lastRecordedDate": "2026-11-29",
-      "pic": "Ajun"
+      "pic": "Stevy"
     },
     "TGL": {
       "branchName": "Lunar Eyewear Tegal (Second Brand)",
@@ -37377,7 +37377,7 @@
       "followers": 1295,
       "followersFormatted": "1.295",
       "lastRecordedDate": "2026-11-29",
-      "pic": "Febi"
+      "pic": "Izza"
     }
   },
   "bonusSummary": {
@@ -40901,7 +40901,7 @@
         "followers": 6305,
         "followersFormatted": "6.305",
         "lastRecordedDate": "2026-11-29",
-        "pic": "Ajun"
+        "pic": "Stevy"
       },
       "TGL": {
         "branchName": "Lunar Eyewear Tegal (Second Brand)",
@@ -40925,7 +40925,7 @@
         "followers": 1295,
         "followersFormatted": "1.295",
         "lastRecordedDate": "2026-11-29",
-        "pic": "Febi"
+        "pic": "Izza"
       }
     },
     "igLiveCache": {
@@ -60755,7 +60755,7 @@
           {
             "branch": "Purbalingga",
             "sheetKey": "Rekap PBG",
-            "pic": "Ajun",
+            "pic": "Stevy",
             "date": "2026-11-19",
             "uploadDate": "2026-11-19",
             "evalReportDate": "2026-11-23",
@@ -62224,7 +62224,7 @@
           {
             "branch": "Purbalingga",
             "sheetKey": "Rekap PBG",
-            "pic": "Ajun",
+            "pic": "Stevy",
             "date": "2026-11-11",
             "uploadDate": "2026-11-11",
             "evalReportDate": "2026-11-14",
@@ -67047,7 +67047,7 @@
           {
             "branch": "Purbalingga",
             "sheetKey": "Rekap PBG",
-            "pic": "Ajun",
+            "pic": "Stevy",
             "date": "2026-10-14",
             "uploadDate": "2026-10-14",
             "evalReportDate": "2026-10-16",
@@ -69419,7 +69419,7 @@
           {
             "branch": "Wonosobo",
             "sheetKey": "Rekap WNS",
-            "pic": "Febi",
+            "pic": "Izza",
             "date": "2026-09-28",
             "uploadDate": "2026-09-28",
             "evalReportDate": "2026-10-03",
@@ -70538,7 +70538,7 @@
           {
             "branch": "Wonosobo",
             "sheetKey": "Rekap WNS",
-            "pic": "Febi",
+            "pic": "Izza",
             "date": "2026-09-28",
             "uploadDate": "2026-09-28",
             "evalReportDate": "2026-10-03",
@@ -71769,7 +71769,7 @@
           {
             "branch": "Purbalingga",
             "sheetKey": "Rekap PBG",
-            "pic": "Ajun",
+            "pic": "Stevy",
             "date": "2026-09-17",
             "uploadDate": "2026-09-17",
             "evalReportDate": "2026-09-19",
@@ -73360,7 +73360,7 @@
           {
             "branch": "Purbalingga",
             "sheetKey": "Rekap PBG",
-            "pic": "Ajun",
+            "pic": "Stevy",
             "date": "2026-11-19",
             "uploadDate": "2026-11-19",
             "evalReportDate": "2026-11-23",
@@ -74022,7 +74022,7 @@
           {
             "branch": "Purbalingga",
             "sheetKey": "Rekap PBG",
-            "pic": "Ajun",
+            "pic": "Stevy",
             "date": "2026-11-11",
             "uploadDate": "2026-11-11",
             "evalReportDate": "2026-11-14",
@@ -77046,7 +77046,7 @@
           {
             "branch": "Purbalingga",
             "sheetKey": "Rekap PBG",
-            "pic": "Ajun",
+            "pic": "Stevy",
             "date": "2026-11-19",
             "uploadDate": "2026-11-19",
             "evalReportDate": "2026-11-23",
@@ -78515,7 +78515,7 @@
           {
             "branch": "Purbalingga",
             "sheetKey": "Rekap PBG",
-            "pic": "Ajun",
+            "pic": "Stevy",
             "date": "2026-11-11",
             "uploadDate": "2026-11-11",
             "evalReportDate": "2026-11-14",

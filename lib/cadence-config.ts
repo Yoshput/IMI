@@ -12,9 +12,9 @@
  * - 6 PIC Cabang:
  *   1. Nuha (Story PWT)
  *   2. Ilya (Reels PWT)
- *   3. Ajun (PBG - Purbalingga)
+ *   3. Stevy (PBG - Purbalingga, menggantikan Ajun)
  *   4. Intan (CLP - Cilacap, menggantikan Arum)
- *   5. Febi (WNS - Wonosobo)
+ *   5. Izza (WNS - Wonosobo, menggantikan Febi)
  *   6. Amanda (TGL - Lunar Eyewear Tegal / Second Brand)
  */
 
@@ -67,8 +67,8 @@ export const PIC_DEFINITIONS: PicDefinition[] = [
     sheetTab: "Rekap PWT",
   },
   {
-    id: "pic-ajun",
-    name: "Ajun",
+    id: "pic-stevy",
+    name: "Stevy",
     role: "PIC Purbalingga",
     branchKey: "PBG",
     branchName: "Purbalingga",
@@ -85,8 +85,8 @@ export const PIC_DEFINITIONS: PicDefinition[] = [
     sheetTab: "Rekap CLP",
   },
   {
-    id: "pic-febi",
-    name: "Febi",
+    id: "pic-izza",
+    name: "Izza",
     role: "PIC Wonosobo",
     branchKey: "WNS",
     branchName: "Wonosobo",
