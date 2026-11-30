@@ -516,7 +516,7 @@ Terima kasih banyak, Kak! 🙏👓`,
 
   // =========================================================================
   // KATEGORI C: JADWAL UPLOAD & CADENCE REELS 19.00 WIB (5 TEMPLATES)
-  // Aturan Operasional: Upload Pukul 19.00 WIB · Reminder 18.30 WIB · Maks 3 Hari
+  // Aturan Operasional: Maksimal Upload Pukul 19.00 WIB · Diingatkan Sejak 18.30 WIB · Wajib Isi Spreadsheet (Libur Tetap Isi) · Maks 3 Hari
   // =========================================================================
   {
     id: "cadence-01",
@@ -525,16 +525,17 @@ Terima kasih banyak, Kak! 🙏👓`,
     category: "cadence",
     subcategory: "upload_reminder",
     badge: "Pra-Upload 18.30 WIB",
-    description: "Pengingat wajib 30 menit sebelum slot upload prime time (19.00 WIB) ke PIC cabang agar materi video, cover, audio, caption, dan tagging sudah siap tayang.",
+    description: "Pengingat dari jam 18.30 WIB bahwa batas maksimal upload Reels adalah pukul 19.00 WIB, sekaligus mengingatkan pengisian laporan harian di Spreadsheet (wajib diisi meskipun hari libur untuk tracking ritme 3 hari).",
     content: `Halo Kak [Nama PIC], selamat sore! 😊
 
-Mengingatkan kembali ya, jadwal upload konten Reels untuk [Nama Cabang / Akun IG] malam ini adalah pukul 19.00 WIB (prime time).
+Izin mengingatkan ya Kak, untuk jadwal maksimal upload konten Reels di akun [Nama Cabang / Akun IG] malam ini adalah pukul 19.00 WIB yaa.
 
-Sebelum tayang pukul 19.00 nanti, mohon dibantu pastikan:
-1. Video sudah di-draft dan siap tayang
-2. Cover kacamata/talent terlihat jelas & estetik di grid feed
-3. Caption, hashtag resmi, dan tagging akun @iseeyou.glasses sudah terpasang
-4. Lokasi store [Nama Cabang] sudah ditandai
+Sengaja saya ingatkan lebih awal dari jam 18.30 WIB ini, supaya masih leluasa untuk persiapan dan cek kesiapan materinya sebelum slot tayang.
+
+Sebelum tayang maksimal pukul 19.00 nanti, mohon dibantu pastikan:
+1. Video Reels sudah siap / di-draft (cover feed terlihat jelas & estetik di grid, caption, hashtag resmi, serta tagging akun @iseeyou.glasses sudah terpasang)
+2. Lokasi store [Nama Cabang] sudah ditandai
+3. Sekaligus mengingatkan untuk selalu mengisi laporan harian di Spreadsheet ya, Kak. Catatan penting: jika hari ini libur juga tetap harus mengisi laporan / diberi keterangan 'Libur' di spreadsheet yaa, karena data ini kita gunakan untuk tracking konsistensi ritme upload maksimal 3 hari.
 
 Jika ada kendala teknis atau materi yang perlu dicek terlebih dahulu, kabari ya, Kak.
 
@@ -563,7 +564,7 @@ Semangat untuk upload malam ini! 🚀👓`,
         ],
       },
     ],
-    tags: ["upload", "reels", "reminder 18.30", "prime time 19.00", "cadence", "cabang"],
+    tags: ["upload", "reels", "reminder 18.30", "max upload 19.00", "spreadsheet libur", "tracking 3 hari", "cadence", "cabang"],
   },
   {
     id: "cadence-02",
@@ -575,11 +576,13 @@ Semangat untuk upload malam ini! 🚀👓`,
     description: "Peringatan ramah dan solutif jika akun cabang sudah 3 hari atau lebih belum memposting Reels baru, untuk menjaga algoritma dan interaksi audiens lokal.",
     content: `Halo Kak [Nama PIC], selamat [pagi/siang/sore]. 😊
 
-Izin mengingatkan terkait ritme upload konten Reels di akun [Nama Cabang / Akun IG]. Berdasarkan catatan evaluasi ritme 3 hari, akun cabang saat ini sudah [Jumlah Hari] hari belum ada postingan Reels baru nih, Kak.
+Izin mengingatkan terkait ritme upload konten Reels di akun [Nama Cabang / Akun IG]. Berdasarkan catatan evaluasi ritme 3 hari pada Spreadsheet, akun cabang saat ini sudah [Jumlah Hari] hari belum ada postingan Reels baru nih, Kak.
 
 Standar operasional ritme konten kita adalah minimal 1 Reels setiap 3 hari agar reach dan engagement akun tetap optimal.
 
 Kira-kira apakah ada kendala pada proses take video atau editingnya, Kak? Apakah materi [Judul Reels / Konsep Konten] bisa dijadwalkan untuk upload hari ini pada prime time pukul 19.00 WIB?
+
+Sekaligus mengingatkan untuk selalu mengisi laporan harian di Spreadsheet ya, Kak. Catatan penting: jika hari ini libur juga tetap harus mengisi laporan / beri keterangan 'Libur' di spreadsheet, karena data ini kita gunakan untuk tracking konsistensi ritme 3 harinya yaa.
 
 Jika butuh bantuan ide konsep atau review materi, silakan kabari ya, Kak. Terima kasih banyak! 🙏✨`,
     placeholders: [
@@ -628,7 +631,7 @@ Jika butuh bantuan ide konsep atau review materi, silakan kabari ya, Kak. Terima
         options: ["pagi", "siang", "sore"],
       },
     ],
-    tags: ["cadence 3 hari", "warning", "reels tertunda", "ritme", "upload 19.00", "evaluasi"],
+    tags: ["cadence 3 hari", "warning", "reels tertunda", "ritme", "upload 19.00", "spreadsheet libur", "evaluasi"],
   },
   {
     id: "cadence-03",
@@ -638,7 +641,7 @@ Jika butuh bantuan ide konsep atau review materi, silakan kabari ya, Kak. Terima
     subcategory: "upload_reminder",
     badge: "Checklist Teknis",
     description: "Panduan pengecekan standar kualitas teknis konten (hook, audio trending, framing 1:1, call-to-action) 30 menit sebelum dipencet Share.",
-    content: `Halo Kak [Nama PIC]! 30 menit lagi jam upload prime time (19.00 WIB) ya. ⏰
+    content: `Halo Kak [Nama PIC]! Mengingatkan kembali batas maksimal upload Reels adalah pukul 19.00 WIB (kita cek bersama dari jam 18.30 WIB ya). ⏰
 
 Yuk kita checklist bareng materi Reels untuk [Nama Cabang / Akun IG] hari ini:
 ✅ Audio: Gunakan audio original yang jernih atau audio trending rekomendasi
@@ -646,8 +649,9 @@ Yuk kita checklist bareng materi Reels untuk [Nama Cabang / Akun IG] hari ini:
 ✅ Cover Feed: Grid 1:1 rapi dan tidak kepotong teks penting
 ✅ CTA (Call To Action): Ajak cek mata gratis atau coba virtual try-on di optikiseeyou.com
 ✅ Tagging & Kolaborasi: Tag @iseeyou.glasses dan pin lokasi store cabang
+✅ Laporan Spreadsheet: Pastikan laporan harian sudah terisi (catatan: jika hari ini libur, tetap wajib diisi keterangan 'Libur' untuk tracking ritme 3 hari)
 
-Siap tayang tepat 19.00 WIB ya, Kak. Let's go! 🔥`,
+Siap tayang maksimal pukul 19.00 WIB ya, Kak. Let's go! 🔥`,
     placeholders: [
       {
         key: "pic_name",

@@ -49,13 +49,25 @@ function assertEqual<T>(actual: T, expected: T, testName: string) {
 console.log('🧪 Memulai Pengujian Unit Modul Spreadsheet & Cadence Intelligence...\n');
 
 // ============================================================================
-// TEST 1: KONFIGURASI SIKLUS 9 & ARSIP SIKLUS 8
+// TEST 1: KONFIGURASI SIKLUS 15 & ARSIP SIKLUS SEBELUMNYA
 // ============================================================================
 console.log('--- TEST GROUP 1: Cadence Cycle Configuration ---');
-assertEqual(ACTIVE_MEETING_CYCLE.id, 'cycle-9', 'Active cycle must be cycle-9');
-assertEqual(ACTIVE_MEETING_CYCLE.startDate, '2026-10-13', 'Cycle 9 start date must be 2026-10-13');
-assertEqual(ACTIVE_MEETING_CYCLE.endDate, '2026-10-19', 'Cycle 9 end date must be 2026-10-19');
-assertEqual(ACTIVE_MEETING_CYCLE.meetingTarget, 'Selasa, 20 Oktober 2026', 'Cycle 9 meeting target must be Selasa, 20 Oktober 2026');
+assertEqual(ACTIVE_MEETING_CYCLE.id, 'cycle-15', 'Active cycle must be cycle-15');
+assertEqual(ACTIVE_MEETING_CYCLE.startDate, '2026-11-24', 'Cycle 15 start date must be 2026-11-24');
+assertEqual(ACTIVE_MEETING_CYCLE.endDate, '2026-11-30', 'Cycle 15 end date must be 2026-11-30');
+assertEqual(ACTIVE_MEETING_CYCLE.meetingTarget, 'Selasa, 1 Desember 2026 (Rapat Bulanan)', 'Cycle 15 meeting target must be Selasa, 1 Desember 2026 (Rapat Bulanan)');
+
+const cycle14 = CADENCE_CYCLES.find((c) => c.id === 'cycle-14');
+assert(!!cycle14, 'Cycle 14 must exist as previous cycle');
+assertEqual(cycle14?.startDate, '2026-11-17', 'Cycle 14 start date must be 2026-11-17');
+assertEqual(cycle14?.endDate, '2026-11-23', 'Cycle 14 end date must be 2026-11-23');
+assertEqual(cycle14?.isArchive, true, 'Cycle 14 must be flagged as archive');
+
+const cycle13 = CADENCE_CYCLES.find((c) => c.id === 'cycle-13');
+assert(!!cycle13, 'Cycle 13 must exist as previous cycle');
+assertEqual(cycle13?.startDate, '2026-11-10', 'Cycle 13 start date must be 2026-11-10');
+assertEqual(cycle13?.endDate, '2026-11-16', 'Cycle 13 end date must be 2026-11-16');
+assertEqual(cycle13?.isArchive, true, 'Cycle 13 must be flagged as archive');
 
 const cycle8 = CADENCE_CYCLES.find((c) => c.id === 'cycle-8');
 assert(!!cycle8, 'Cycle 8 must exist as meeting archive');
@@ -63,14 +75,14 @@ assertEqual(cycle8?.startDate, '2026-10-06', 'Cycle 8 start date must be 2026-10
 assertEqual(cycle8?.endDate, '2026-10-12', 'Cycle 8 end date must be 2026-10-12');
 assertEqual(cycle8?.isArchive, true, 'Cycle 8 must be flagged as archive');
 
-const resolvedC9 = resolveActiveCycle('cycle-9');
-assertEqual(resolvedC9.id, 'cycle-9', 'resolveActiveCycle("cycle-9") resolves to cycle-9');
+const resolvedC15 = resolveActiveCycle('cycle-15');
+assertEqual(resolvedC15.id, 'cycle-15', 'resolveActiveCycle("cycle-15") resolves to cycle-15');
 
 const resolvedDefault = resolveActiveCycle();
-assertEqual(resolvedDefault.id, 'cycle-9', 'resolveActiveCycle() defaults to active cycle (cycle-9)');
+assertEqual(resolvedDefault.id, 'cycle-15', 'resolveActiveCycle() defaults to active cycle (cycle-15)');
 
 const resolvedUnknown = resolveActiveCycle('cycle-999');
-assertEqual(resolvedUnknown.id, 'cycle-9', 'resolveActiveCycle("cycle-999") safely falls back to active cycle');
+assertEqual(resolvedUnknown.id, 'cycle-15', 'resolveActiveCycle("cycle-999") safely falls back to active cycle');
 
 // ============================================================================
 // TEST 2: CANONICAL BASE URL & WIB UTILS
@@ -195,18 +207,18 @@ assertEqual(dedupResult[1].id, '3', 'Preserves proposal with missing phone 1');
 assertEqual(dedupResult[2].id, '4', 'Preserves proposal with missing phone 2');
 
 // ============================================================================
-// TEST 6: DATE FILTERING & SIKLUS 9 BOUNDARY
+// TEST 6: DATE FILTERING & SIKLUS 14 BOUNDARY
 // ============================================================================
-console.log('\n--- TEST GROUP 6: Cycle 9 Date Filter Boundaries ---');
-function isWithinCycle9(dateStr: string): boolean {
-  return dateStr >= '2026-10-13' && dateStr <= '2026-10-19';
+console.log('\n--- TEST GROUP 6: Cycle 14 Date Filter Boundaries ---');
+function isWithinCycle14(dateStr: string): boolean {
+  return dateStr >= '2026-11-17' && dateStr <= '2026-11-23';
 }
 
-assert(isWithinCycle9('2026-10-13'), '2026-10-13 is within Cycle 9 (Start Day)');
-assert(isWithinCycle9('2026-10-16'), '2026-10-16 is within Cycle 9 (Mid Day)');
-assert(isWithinCycle9('2026-10-19'), '2026-10-19 is within Cycle 9 (Cutoff Day)');
-assert(!isWithinCycle9('2026-10-12'), '2026-10-12 is NOT within Cycle 9 (Belongs to Cycle 8)');
-assert(!isWithinCycle9('2026-10-20'), '2026-10-20 is NOT within Cycle 9 (Meeting Day / Cycle 10)');
+assert(isWithinCycle14('2026-11-17'), '2026-11-17 is within Cycle 14 (Start Day)');
+assert(isWithinCycle14('2026-11-20'), '2026-11-20 is within Cycle 14 (Mid Day)');
+assert(isWithinCycle14('2026-11-23'), '2026-11-23 is within Cycle 14 (Cutoff Day)');
+assert(!isWithinCycle14('2026-11-16'), '2026-11-16 is NOT within Cycle 14 (Belongs to Cycle 13)');
+assert(!isWithinCycle14('2026-11-24'), '2026-11-24 is NOT within Cycle 14 (Meeting Day / Cycle 15)');
 
 // ============================================================================
 // TEST 7: KAS MARKETING 6 PIC PURWOKERTO

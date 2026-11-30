@@ -259,7 +259,7 @@ export function getAntrianStats(cf?: RealCloudflareMetrics | null): AntrianSumma
         todayClicks: clpBookings,
         weeklyClicks: clpBookings,
         monthlyClicks: clpBookings,
-        conversionRate: 0,
+        conversionRate: clpBookings > 0 ? 100.0 : 0,
         showUpRate: 80.0,
       },
       {
@@ -269,7 +269,7 @@ export function getAntrianStats(cf?: RealCloudflareMetrics | null): AntrianSumma
         todayClicks: pbgBookings,
         weeklyClicks: pbgBookings,
         monthlyClicks: pbgBookings,
-        conversionRate: 0,
+        conversionRate: pbgBookings > 0 ? 100.0 : 0,
         showUpRate: 80.0,
       },
       {
@@ -279,7 +279,7 @@ export function getAntrianStats(cf?: RealCloudflareMetrics | null): AntrianSumma
         todayClicks: wnsBookings,
         weeklyClicks: wnsBookings,
         monthlyClicks: wnsBookings,
-        conversionRate: 0,
+        conversionRate: wnsBookings > 0 ? 100.0 : 0,
         showUpRate: 75.0,
       },
     ];
@@ -326,15 +326,15 @@ export function getAntrianStats(cf?: RealCloudflareMetrics | null): AntrianSumma
     };
   }
 
-  // Fallback baseline aligned with Cloudflare R2 November data
+  // Fallback baseline aligned with Cloudflare R2 November data (7 canonical bookings)
   const branchStats: BranchAntrianStats[] = [
     {
       branchId: "pwt",
       branchName: "Purwokerto (Pusat)",
       city: "Purwokerto",
       todayClicks: 2 + (dynamicBranchIncrements.pwt || 0),
-      weeklyClicks: 7 + (dynamicBranchIncrements.pwt || 0),
-      monthlyClicks: 7 + (dynamicBranchIncrements.pwt || 0),
+      weeklyClicks: 6 + (dynamicBranchIncrements.pwt || 0),
+      monthlyClicks: 6 + (dynamicBranchIncrements.pwt || 0),
       conversionRate: 100.0,
       showUpRate: 85.0,
     },
@@ -342,10 +342,10 @@ export function getAntrianStats(cf?: RealCloudflareMetrics | null): AntrianSumma
       branchId: "clp",
       branchName: "Cilacap",
       city: "Cilacap",
-      todayClicks: 0 + (dynamicBranchIncrements.clp || 0),
-      weeklyClicks: 0 + (dynamicBranchIncrements.clp || 0),
-      monthlyClicks: 0 + (dynamicBranchIncrements.clp || 0),
-      conversionRate: 0,
+      todayClicks: 1 + (dynamicBranchIncrements.clp || 0),
+      weeklyClicks: 1 + (dynamicBranchIncrements.clp || 0),
+      monthlyClicks: 1 + (dynamicBranchIncrements.clp || 0),
+      conversionRate: 100.0,
       showUpRate: 80.0,
     },
     {

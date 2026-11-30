@@ -4,15 +4,16 @@
  * 
  * Aturan Bisnis & Integritas:
  * - Timezone: Asia/Jakarta (WIB)
- * - Meeting Date: 2026-10-13 (Selasa)
- * - Active Evaluation Period: Siklus 8 (6–12 Oktober 2026)
- * - Previous Evaluation Period: Siklus 7 (29 September – 5 Oktober 2026)
- * - Historical Periods: Siklus 1 - 6
+ * - Cut-off Data: 2026-11-30 (Senin, 23:59 WIB)
+ * - Meeting Date: 2026-12-01 (Selasa, Rapat Bulanan November & Planning Desember)
+ * - Active Evaluation Period: Siklus 15 (24–30 November 2026) & Bulan November 2026 Penuh
+ * - Previous Evaluation Period: Siklus 14 (17–23 November 2026)
+ * - Historical Periods: Siklus 1 - 13
  * - 6 PIC Cabang:
  *   1. Nuha (Story PWT)
  *   2. Ilya (Reels PWT)
  *   3. Ajun (PBG - Purbalingga)
- *   4. Intan (CLP - Cilacap)
+ *   4. Intan (CLP - Cilacap, menggantikan Arum)
  *   5. Febi (WNS - Wonosobo)
  *   6. Amanda (TGL - Lunar Eyewear Tegal / Second Brand)
  */
@@ -24,7 +25,7 @@ export interface EvaluationCycle {
   shortLabel: string;
   meetingDate: string; // YYYY-MM-DD
   meetingDateTitle: string;
-  meetingTarget?: string; // "Selasa, 20 Oktober 2026"
+  meetingTarget?: string; // "Selasa, 24 November 2026"
   startDate: string; // YYYY-MM-DD
   endDate: string; // YYYY-MM-DD
   previousCycleId?: string;
@@ -105,6 +106,81 @@ export const PIC_DEFINITIONS: PicDefinition[] = [
 
 export const EVALUATION_CYCLES: EvaluationCycle[] = [
   {
+    id: "cycle-15",
+    cycleNumber: 15,
+    label: "Siklus 15 · 24–30 November 2026 · Rapat Bulanan 1 Desember",
+    shortLabel: "Siklus 15 (24–30 Nov)",
+    meetingDate: "2026-12-01",
+    meetingTarget: "Selasa, 1 Desember 2026 (Rapat Bulanan)",
+    meetingDateTitle: "Rapat Evaluasi Bulanan November & Planning Desember — Selasa, 1 Desember 2026",
+    startDate: "2026-11-24",
+    endDate: "2026-11-30",
+    previousCycleId: "cycle-14",
+    isCurrent: true,
+    isPartial: false,
+    isArchive: false,
+  },
+  {
+    id: "cycle-14",
+    cycleNumber: 14,
+    label: "Siklus 14 · 17–23 November 2026 · Rapat 24 November",
+    shortLabel: "Siklus 14 (17–23 Nov)",
+    meetingDate: "2026-11-24",
+    meetingTarget: "Selasa, 24 November 2026",
+    meetingDateTitle: "Rapat Evaluasi Mingguan — Selasa, 24 November 2026",
+    startDate: "2026-11-17",
+    endDate: "2026-11-23",
+    previousCycleId: "cycle-13",
+    isCurrent: false,
+    isPartial: false,
+    isArchive: true,
+  },
+  {
+    id: "cycle-13",
+    cycleNumber: 13,
+    label: "Siklus 13 · 10–16 November 2026 · Rapat 17 November",
+    shortLabel: "Siklus 13 (10–16 Nov)",
+    meetingDate: "2026-11-17",
+    meetingTarget: "Selasa, 17 November 2026",
+    meetingDateTitle: "Rapat Evaluasi Mingguan — Selasa, 17 November 2026",
+    startDate: "2026-11-10",
+    endDate: "2026-11-16",
+    previousCycleId: "cycle-12",
+    isCurrent: false,
+    isPartial: false,
+    isArchive: true,
+  },
+  {
+    id: "cycle-12",
+    cycleNumber: 12,
+    label: "Siklus 12 · 3–9 November 2026 · Rapat 10 November",
+    shortLabel: "Siklus 12 (3–9 Nov)",
+    meetingDate: "2026-11-10",
+    meetingTarget: "Selasa, 10 November 2026",
+    meetingDateTitle: "Rapat Evaluasi Mingguan — Selasa, 10 November 2026",
+    startDate: "2026-11-03",
+    endDate: "2026-11-09",
+    previousCycleId: "cycle-11",
+    isCurrent: false,
+    isPartial: false,
+    isArchive: true,
+  },
+  {
+    id: "cycle-11",
+    cycleNumber: 11,
+    label: "Siklus 11 · 27 Oktober – 2 November 2026 · Rapat 3 November",
+    shortLabel: "Siklus 11 (27 Okt – 2 Nov)",
+    meetingDate: "2026-11-03",
+    meetingTarget: "Selasa, 3 November 2026",
+    meetingDateTitle: "Rapat Evaluasi Mingguan — Selasa, 3 November 2026",
+    startDate: "2026-10-27",
+    endDate: "2026-11-02",
+    previousCycleId: "cycle-10",
+    isCurrent: false,
+    isPartial: false,
+    isArchive: true,
+  },
+  {
     id: "cycle-10",
     cycleNumber: 10,
     label: "Siklus 10 · 20–26 Oktober 2026 · Rapat 27 Oktober",
@@ -116,8 +192,8 @@ export const EVALUATION_CYCLES: EvaluationCycle[] = [
     endDate: "2026-10-26",
     previousCycleId: "cycle-9",
     isCurrent: false,
-    isPartial: true,
-    isArchive: false,
+    isPartial: false,
+    isArchive: true,
   },
   {
     id: "cycle-9",
@@ -130,9 +206,9 @@ export const EVALUATION_CYCLES: EvaluationCycle[] = [
     startDate: "2026-10-13",
     endDate: "2026-10-19",
     previousCycleId: "cycle-8",
-    isCurrent: true,
-    isPartial: true, // Berjalan s/d 19 Oktober malam cutoff menjelang rapat 20 Okt
-    isArchive: false,
+    isCurrent: false,
+    isPartial: false,
+    isArchive: true,
   },
   {
     id: "cycle-8",
@@ -269,13 +345,13 @@ export function getWibToday(date: Date = new Date()): string {
  * Resolusi siklus aktif secara dinamis:
  * 1. Jika ada env NEXT_PUBLIC_ACTIVE_CYCLE_ID, prioritaskan siklus tersebut.
  * 2. Jika diberikan cycleId eksplisit, ambil siklus tersebut.
- * 3. Default: Siklus 9 (cycle-9) untuk persiapan rapat 20 Oktober 2026.
+ * 3. Default: Siklus 15 (cycle-15) untuk persiapan rapat bulanan 1 Desember 2026.
  */
 export function resolveActiveCycle(cycleIdOrDate?: string): EvaluationCycle {
   const configuredId =
     (typeof process !== "undefined" && process.env?.NEXT_PUBLIC_ACTIVE_CYCLE_ID) ||
     cycleIdOrDate ||
-    "cycle-9";
+    "cycle-15";
 
   const found = EVALUATION_CYCLES.find((c) => c.id === configuredId);
   if (found) return found;
@@ -290,7 +366,7 @@ export function resolveActiveCycle(cycleIdOrDate?: string): EvaluationCycle {
 
   return (
     EVALUATION_CYCLES.find((c) => c.isCurrent) ||
-    EVALUATION_CYCLES.find((c) => c.id === "cycle-9") ||
+    EVALUATION_CYCLES.find((c) => c.id === "cycle-15") ||
     EVALUATION_CYCLES[0]
   );
 }

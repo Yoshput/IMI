@@ -294,7 +294,7 @@ async function syncSpreadsheetData() {
         storiesUploaded: cleanNumber(row["Jumlah Story di Upload"]),
         maxViewers: maxV,
         minViewers: minV,
-        dmInquiries: cleanNumber(row["Jumlah DM masuk"]),
+        dmInquiries: cleanNumber(row["Jumlah DM masuk dari Story"] ?? row["Jumlah DM masuk"]),
         frequentQuestions: row["Hal paling sering ditanyakan"] || "-",
         viralComments: cleanNumber(row["Jumlah Komentar Reels Viral"]),
         channelBroadcast: row["Posting Saluran Instagram"] || "-",
@@ -758,6 +758,48 @@ async function syncSpreadsheetData() {
     };
   };
 
+  const periodCycle15 = buildPeriodRecap(
+    "2026-11-24",
+    "2026-11-30",
+    "Selasa, 1 Desember 2026 (Siklus 15 · 24–30 Nov)",
+    "Evaluasi Rapat Bulanan (Siklus 15 · 1 Des 2026)"
+  );
+
+  const periodMonthNovember = buildPeriodRecap(
+    "2026-11-01",
+    "2026-11-30",
+    "Laporan Bulanan November 2026 (1–30 Nov)",
+    "Rekap Capaian Bulanan November 2026"
+  );
+
+  const periodCycle14 = buildPeriodRecap(
+    "2026-11-17",
+    "2026-11-23",
+    "Selasa, 24 November 2026 (Siklus 14 · 17–23 Nov)",
+    "Evaluasi Rapat Terkini (Siklus 14 · 24 Nov 2026)"
+  );
+
+  const periodCycle13 = buildPeriodRecap(
+    "2026-11-10",
+    "2026-11-16",
+    "Selasa, 17 November 2026 (Siklus 13 · 10–16 Nov)",
+    "Evaluasi Rapat Minggu Lalu (Siklus 13 · 17 Nov 2026)"
+  );
+
+  const periodCycle12 = buildPeriodRecap(
+    "2026-11-03",
+    "2026-11-09",
+    "Selasa, 10 November 2026 (Siklus 12 · 3–9 Nov)",
+    "Evaluasi Rapat Siklus 12 (10 Nov 2026)"
+  );
+
+  const periodCycle11 = buildPeriodRecap(
+    "2026-10-27",
+    "2026-11-02",
+    "Selasa, 3 November 2026 (Siklus 11 · 27 Okt – 2 Nov)",
+    "Evaluasi Rapat Siklus 11 (3 Nov 2026)"
+  );
+
   const periodCycle10 = buildPeriodRecap(
     "2026-10-20",
     "2026-10-26",
@@ -1113,8 +1155,8 @@ async function syncSpreadsheetData() {
       formProposal: combinedProposal,
       formPengajuan: formPengajuan,
       executiveRecap: {
-        meetingTarget: "Rapat Evaluasi Mingguan (Selasa, 20 Oktober 2026)",
-        activeCycleId: "cycle-9",
+        meetingTarget: "Rapat Evaluasi Bulanan November & Planning Desember (Selasa, 1 Desember 2026)",
+        activeCycleId: "cycle-15",
         liveFollowersByBranch: igLiveCache?.accounts || null,
         spreadsheetFollowersByBranch: spreadsheetFollowersByBranch,
         igLiveCache: igLiveCache || null,
@@ -1124,16 +1166,22 @@ async function syncSpreadsheetData() {
           tiktok: totalNetworkTT,
         },
         periods: {
+          cycle15: periodCycle15,
+          cycle14: periodCycle14,
+          cycle13: periodCycle13,
+          cycle12: periodCycle12,
+          cycle11: periodCycle11,
           cycle10: periodCycle10,
           cycle9: periodCycle9,
           cycle8: periodCycle8,
           cycle7: periodCycle7,
           cycle6: periodCycle6,
           cycle5: periodCycle5,
+          monthNovember: periodMonthNovember,
           // Backward-compatibility keys for existing UI components:
-          currentMeeting: periodCycle9,
-          lastTuesday: periodCycle8,
-          nextTuesday: periodCycle7,
+          currentMeeting: periodCycle15,
+          lastTuesday: periodCycle14,
+          nextTuesday: periodCycle13,
         },
         activePeriodKey: "currentMeeting",
       },

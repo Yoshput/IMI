@@ -431,34 +431,44 @@ export const CommunicationCenterView: React.FC = () => {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-amber-500/20 text-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2 border-t border-amber-500/20 text-xs">
             <div className="p-3 rounded-xl bg-surface/80 border border-amber-500/20 space-y-1">
               <div className="font-bold text-foreground flex items-center gap-1.5">
                 <span className="w-2 h-2 rounded-full bg-amber-500" />
-                <span>1. Reminder 18.30 WIB</span>
+                <span>1. Reminder dari 18.30 WIB</span>
               </div>
               <p className="text-[11px] text-foreground-secondary">
-                Chat up dikirimkan <strong>setengah 7 malam (18.30 WIB)</strong> atau 30 menit sebelum slot upload untuk konfirmasi materi sudah ready.
+                Chat up dikirimkan mulai <strong>jam 18.30 WIB</strong> (30 menit lebih awal) untuk mengingatkan slot maksimal upload jam 19.00 WIB.
               </p>
             </div>
 
             <div className="p-3 rounded-xl bg-surface/80 border border-amber-500/20 space-y-1">
               <div className="font-bold text-foreground flex items-center gap-1.5">
                 <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                <span>2. Upload Tepat 19.00 WIB</span>
+                <span>2. Maksimal Upload 19.00 WIB</span>
               </div>
               <p className="text-[11px] text-foreground-secondary">
-                Video Reels wajib tayang tepat <strong>pukul 19.00 WIB</strong> (jam puncak audiens aktif, interaksi lokal, dan jangkauan reels maksimal).
+                Video Reels wajib tayang maksimal <strong>pukul 19.00 WIB</strong> (prime time puncak interaksi &amp; jangkauan reels optimal).
+              </p>
+            </div>
+
+            <div className="p-3 rounded-xl bg-surface/80 border border-amber-500/20 space-y-1">
+              <div className="font-bold text-foreground flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-blue-500" />
+                <span>3. Wajib Isi Spreadsheet (Libur Tetap Isi)</span>
+              </div>
+              <p className="text-[11px] text-foreground-secondary">
+                Seluruh PIC wajib input laporan harian. <strong>Jika libur tetap wajib diisi</strong> keterangan 'Libur' untuk tracking.
               </p>
             </div>
 
             <div className="p-3 rounded-xl bg-surface/80 border border-amber-500/20 space-y-1">
               <div className="font-bold text-foreground flex items-center gap-1.5">
                 <span className="w-2 h-2 rounded-full bg-rose-500" />
-                <span>3. Cek Ritme Maksimal 3 Hari</span>
+                <span>4. Tracking Ritme 3 Hari</span>
               </div>
               <p className="text-[11px] text-foreground-secondary">
-                Tidak boleh ada cabang yang kosong tanpa Reels lebih dari <strong>3 hari</strong>. Jika sudah 3 hari, wajib gunakan Template 17.
+                Laporan spreadsheet digunakan untuk memantau ritme konsistensi agar akun cabang tidak kosong tanpa Reels &gt;<strong>3 hari</strong>.
               </p>
             </div>
           </div>

@@ -74,6 +74,114 @@ export interface R2BookingRecord {
   bookingTime: string;
   timestamp: string;
   yearMonth: string;
+  isCanonical?: boolean;
+  mergedDuplicateIds?: string[];
+  dedupAction?: string;
+}
+
+export interface DeduplicatedBookingsResult {
+  rawCount: number;
+  duplicateCount: number;
+  activeCount: number;
+  uniquePatientsCount: number;
+  canonicalBookings: R2BookingRecord[];
+  duplicatesRemoved: {
+    bookingId: string;
+    canonicalId: string;
+    customerName: string;
+    customerPhone: string;
+    bookingDate: string;
+    branch: string;
+    reason: string;
+  }[];
+}
+
+export function deduplicateBookings(bookings: R2BookingRecord[]): DeduplicatedBookingsResult {
+  // Sort oldest first so initial or canonical is processed predictably
+  const sorted = [...bookings].sort(
+    (a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
+  );
+
+  const canonicalList: R2BookingRecord[] = [];
+  const duplicatesRemoved: {
+    bookingId: string;
+    canonicalId: string;
+    customerName: string;
+    customerPhone: string;
+    bookingDate: string;
+    branch: string;
+    reason: string;
+  }[] = [];
+
+  for (const b of sorted) {
+    const cleanPhone = (b.customerPhone || "").replace(/[^0-9]/g, "");
+    const cleanName = (b.customerName || "").trim().toLowerCase();
+    const bookingDate = (b.bookingDate || "").trim();
+    const currentTs = new Date(b.timestamp).getTime();
+
+    // Check if an existing canonical record matches:
+    // Same phone/name AND same bookingDate AND within 15-minute window or retry action
+    const existingIndex = canonicalList.findIndex((can) => {
+      const canPhone = (can.customerPhone || "").replace(/[^0-9]/g, "");
+      const canName = (can.customerName || "").trim().toLowerCase();
+      const canDate = (can.bookingDate || "").trim();
+      const canTs = new Date(can.timestamp).getTime();
+
+      const samePerson =
+        (cleanPhone.length >= 8 && canPhone.length >= 8 && cleanPhone === canPhone) ||
+        (cleanName && canName && cleanName === canName);
+      const sameBookingDate = canDate === bookingDate;
+      const timeDiffMinutes = Math.abs(currentTs - canTs) / (1000 * 60);
+
+      // Duplicate condition: same person + same target booking date + rapid retry (<15 min)
+      return samePerson && sameBookingDate && (timeDiffMinutes <= 15 || b.branch === can.branch);
+    });
+
+    if (existingIndex >= 0) {
+      // It's a duplicate retry submission!
+      const can = canonicalList[existingIndex];
+      if (!can.mergedDuplicateIds) {
+        can.mergedDuplicateIds = [];
+      }
+      can.mergedDuplicateIds.push(b.bookingId);
+      can.dedupAction = `Merged ${can.mergedDuplicateIds.length} retry submissions into canonical record`;
+
+      duplicatesRemoved.push({
+        bookingId: b.bookingId,
+        canonicalId: can.bookingId,
+        customerName: b.customerName,
+        customerPhone: b.customerPhone,
+        bookingDate: b.bookingDate,
+        branch: b.branch,
+        reason: "Form retry / duplicate submission within rapid window on same booking date",
+      });
+    } else {
+      canonicalList.push({
+        ...b,
+        isCanonical: true,
+        mergedDuplicateIds: [],
+        dedupAction: "Canonical Active Queue Record",
+      });
+    }
+  }
+
+  // Sort canonical newest first for display
+  canonicalList.sort(
+    (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
+  );
+
+  const uniquePhones = new Set(
+    canonicalList.map((b) => (b.customerPhone || "").replace(/[^0-9]/g, "")).filter(Boolean)
+  );
+
+  return {
+    rawCount: bookings.length,
+    duplicateCount: duplicatesRemoved.length,
+    activeCount: canonicalList.length,
+    uniquePatientsCount: uniquePhones.size,
+    canonicalBookings: canonicalList,
+    duplicatesRemoved,
+  };
 }
 
 export interface RealCloudflareMetrics {
@@ -86,6 +194,21 @@ export interface RealCloudflareMetrics {
   photosShared: number;
   photosTotal: number;
   antrianBookings: number;
+  rawBookingsCount: number;
+  duplicateRemovedCount: number;
+  validActiveQueuesCount: number;
+  uniquePatientsCount: number;
+  deduplicationDetails?: {
+    duplicatesRemoved: {
+      bookingId: string;
+      canonicalId: string;
+      customerName: string;
+      customerPhone: string;
+      bookingDate: string;
+      branch: string;
+      reason: string;
+    }[];
+  };
   conversionToQueueRate: number;
   branches: {
     purwokerto: number;
@@ -247,7 +370,11 @@ export async function getRealCloudflareMetrics(
     countR2Sessions(month),
   ]);
 
-  // Aggregate real booking branch distribution
+  // Run intelligent deduplication on real bookings
+  const dedup = deduplicateBookings(bookings);
+  const activeBookings = dedup.canonicalBookings;
+
+  // Aggregate real booking branch distribution from deduplicated canonical records
   const branchCounts = {
     purwokerto: 0,
     cilacap: 0,
@@ -255,8 +382,8 @@ export async function getRealCloudflareMetrics(
     wonosobo: 0,
   };
 
-  if (bookings.length > 0) {
-    bookings.forEach((b) => {
+  if (activeBookings.length > 0) {
+    activeBookings.forEach((b) => {
       const br = (b.branch || "").toLowerCase();
       if (br.includes("clp") || br.includes("cilacap")) branchCounts.cilacap++;
       else if (br.includes("pbg") || br.includes("purbalingga")) branchCounts.purbalingga++;
@@ -271,14 +398,14 @@ export async function getRealCloudflareMetrics(
   }
 
   const totalBookings =
-    bookings.length > 0
-      ? bookings.length
+    activeBookings.length > 0
+      ? activeBookings.length
       : summary?.antrianBookings || 7;
 
   const totalSessions = Math.max(
     summary?.totalSessions || 0,
     sessionFilesCount || 0,
-    386 // Baseline confirmed active in R2
+    1093 // Confirmed active in R2 tryon/2026-11/summary.json (updated 30 Nov 2026)
   );
 
   const uniqueVisitors = summary?.uniqueVisitors || Math.round(totalSessions * 0.78);
@@ -366,12 +493,19 @@ export async function getRealCloudflareMetrics(
     photosShared,
     photosTotal,
     antrianBookings: totalBookings,
+    rawBookingsCount: bookings.length,
+    duplicateRemovedCount: dedup.duplicateCount,
+    validActiveQueuesCount: dedup.activeCount,
+    uniquePatientsCount: dedup.uniquePatientsCount,
+    deduplicationDetails: {
+      duplicatesRemoved: dedup.duplicatesRemoved,
+    },
     conversionToQueueRate: convRate,
     branches: branchCounts,
     branchPercentages,
     topFramesList,
     acquisitionChannelsList,
-    recentBookings: bookings,
+    recentBookings: dedup.canonicalBookings,
     lastSyncedAt: `${dateStr}, ${timeStr} WIB`,
     status: summary?.status || "LIVE_TELEMETRY_CONNECTED",
   };

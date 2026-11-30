@@ -7,8 +7,9 @@ import { ContentFilterToolbar, FormatCounts } from "./ContentFilterToolbar";
 import { RankedContentTable } from "./RankedContentTable";
 import { DatabaseDesainView } from "./DatabaseDesainView";
 import { MonthlyCcDesignReportView } from "./MonthlyCcDesignReportView";
+import { MonthlyMeetingPresentationHub } from "./MonthlyMeetingPresentationHub";
 import { StateRenderer } from "@/components/shared/StateRenderer";
-import { RefreshCw, ExternalLink, ShieldCheck, Download, CheckCircle2, AlertCircle, Layers, FileText, Presentation } from "lucide-react";
+import { RefreshCw, ExternalLink, ShieldCheck, Download, CheckCircle2, AlertCircle, Layers, FileText, Presentation, Calendar } from "lucide-react";
 import { DevStateSwitcher } from "@/components/shared/DevStateSwitcher";
 import { downloadCSV } from "@/lib/export-csv";
 import { useBranch } from "@/context/BranchContext";
@@ -21,7 +22,7 @@ export const ContentView: React.FC = () => {
   const [activeBranch, setActiveBranch] = useState<string>(selectedBranchId);
   const [activeFormat, setActiveFormat] = useState<string>("all");
   const [sortBy, setSortBy] = useState<"reach" | "likes" | "engagement" | "rank">("reach");
-  const [activeTab, setActiveTab] = useState<"content" | "design" | "cc_report">("content");
+  const [activeTab, setActiveTab] = useState<"content" | "design" | "cc_report" | "meeting_hub">("meeting_hub");
   const [contentList, setContentList] = useState(() => getRealContentItems(undefined, "weekly"));
 
   useEffect(() => {
@@ -32,6 +33,10 @@ export const ContentView: React.FC = () => {
         setActiveTab("design");
       } else if (tabParam === "cc" || tabParam === "laporan-cc" || tabParam === "monthly-cc") {
         setActiveTab("cc_report");
+      } else if (tabParam === "content" || tabParam === "kinerja") {
+        setActiveTab("content");
+      } else if (tabParam === "meeting" || tabParam === "rapat" || tabParam === "calendar" || tabParam === "desember") {
+        setActiveTab("meeting_hub");
       }
     }
   }, []);
@@ -217,6 +222,21 @@ export const ContentView: React.FC = () => {
 
         <div className="flex flex-wrap items-center gap-2">
           <button
+            onClick={() => {
+              setActiveTab("meeting_hub");
+              if (typeof window !== "undefined") {
+                const url = new URL(window.location.href);
+                url.searchParams.set("tab", "meeting");
+                window.history.replaceState({}, "", url.toString());
+              }
+            }}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white font-bold text-xs transition-all shadow-md active:scale-95 cursor-pointer ring-1 ring-white/20"
+            title="Buka Hub Presentasi Rapat Bulanan 1 Desember & Content Calendar (20 Menit per Presenter)"
+          >
+            <Calendar className="w-3.5 h-3.5 text-white" />
+            <span>Mode Rapat 1 Des (20 Mnt)</span>
+          </button>
+          <button
             onClick={handleSync}
             disabled={isSyncing}
             className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#124734] hover:bg-[#0E3829] dark:bg-emerald-600 dark:hover:bg-emerald-500 text-white text-xs font-bold transition-all shadow-md shadow-emerald-950/15 ring-1 ring-white/20 active:scale-95 disabled:opacity-60 cursor-pointer"
@@ -289,7 +309,30 @@ export const ContentView: React.FC = () => {
       )}
 
       {/* Navigation Tabs */}
-      <div className="flex items-center gap-1 border-b border-border">
+      <div className="flex items-center gap-1 border-b border-border overflow-x-auto scrollbar-none">
+        <button
+          type="button"
+          onClick={() => {
+            setActiveTab("meeting_hub");
+            if (typeof window !== "undefined") {
+              const url = new URL(window.location.href);
+              url.searchParams.set("tab", "meeting");
+              window.history.replaceState({}, "", url.toString());
+            }
+          }}
+          className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold border-b-2 transition-all cursor-pointer shrink-0 ${
+            activeTab === "meeting_hub"
+              ? "border-[#124734] dark:border-emerald-500 text-brand dark:text-emerald-400 bg-brand/5"
+              : "border-transparent text-foreground-secondary hover:text-foreground hover:bg-surface-secondary"
+          }`}
+        >
+          <Calendar className="w-3.5 h-3.5 text-amber-500" />
+          <span>Rapat 1 Des &amp; Calendar Des</span>
+          <span className="ml-1 px-1.5 py-0.2 rounded text-[10px] bg-amber-500/15 text-amber-800 dark:text-amber-300 font-bold border border-amber-500/20">
+            20 Mnt/Orang
+          </span>
+        </button>
+
         <button
           type="button"
           onClick={() => {
@@ -300,7 +343,7 @@ export const ContentView: React.FC = () => {
               window.history.replaceState({}, "", url.toString());
             }
           }}
-          className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold border-b-2 transition-all cursor-pointer ${
+          className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold border-b-2 transition-all cursor-pointer shrink-0 ${
             activeTab === "content"
               ? "border-[#124734] dark:border-emerald-500 text-brand dark:text-emerald-400 bg-brand/5"
               : "border-transparent text-foreground-secondary hover:text-foreground hover:bg-surface-secondary"
@@ -323,7 +366,7 @@ export const ContentView: React.FC = () => {
               window.history.replaceState({}, "", url.toString());
             }
           }}
-          className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold border-b-2 transition-all cursor-pointer ${
+          className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold border-b-2 transition-all cursor-pointer shrink-0 ${
             activeTab === "design"
               ? "border-[#124734] dark:border-emerald-500 text-brand dark:text-emerald-400 bg-brand/5"
               : "border-transparent text-foreground-secondary hover:text-foreground hover:bg-surface-secondary"
@@ -332,7 +375,7 @@ export const ContentView: React.FC = () => {
           <FileText className="w-3.5 h-3.5" />
           <span>Database Desain (Mas Yanuar)</span>
           <span className="ml-1 px-1.5 py-0.2 rounded text-[10px] bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 font-bold">
-            35 Berkas
+            114 Berkas
           </span>
         </button>
 
@@ -346,7 +389,7 @@ export const ContentView: React.FC = () => {
               window.history.replaceState({}, "", url.toString());
             }
           }}
-          className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold border-b-2 transition-all cursor-pointer ${
+          className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold border-b-2 transition-all cursor-pointer shrink-0 ${
             activeTab === "cc_report"
               ? "border-[#124734] dark:border-emerald-500 text-brand dark:text-emerald-400 bg-brand/5"
               : "border-transparent text-foreground-secondary hover:text-foreground hover:bg-surface-secondary"
@@ -360,7 +403,9 @@ export const ContentView: React.FC = () => {
         </button>
       </div>
 
-      {activeTab === "design" ? (
+      {activeTab === "meeting_hub" ? (
+        <MonthlyMeetingPresentationHub />
+      ) : activeTab === "design" ? (
         <DatabaseDesainView />
       ) : activeTab === "cc_report" ? (
         <MonthlyCcDesignReportView />

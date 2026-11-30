@@ -79,40 +79,40 @@ export const ExecutiveMeetingRecap: React.FC<ExecutiveMeetingRecapProps> = ({
 
   const periods = executiveRecap.periods || {
     currentMeeting: {
-      periodKey: "2026-10-13_to_2026-10-19",
-      startDate: "2026-10-13",
-      endDate: "2026-10-19",
-      meetingDateTitle: "Selasa, 20 Oktober 2026 (Periode 13–19 Okt)",
-      meetingStatus: "Evaluasi Rapat Terkini (Siklus 9 · 20 Okt 2026)",
-      totalReelsUploaded: 15,
+      periodKey: "2026-11-24_to_2026-11-30",
+      startDate: "2026-11-24",
+      endDate: "2026-11-30",
+      meetingDateTitle: "Selasa, 1 Desember 2026 (Periode 24–30 Nov)",
+      meetingStatus: "Evaluasi Rapat Bulanan (Siklus 15 · 1 Des 2026)",
+      totalReelsUploaded: 24,
       totalStoriesRecorded: 4,
-      totalDmInquiries: 18,
+      totalDmInquiries: 25,
       topViralReels: [],
       frequentStoryInquiries: [],
       obstacleLogs: [],
     },
     lastTuesday: {
-      periodKey: "2026-10-06_to_2026-10-12",
-      startDate: "2026-10-06",
-      endDate: "2026-10-12",
-      meetingDateTitle: "Selasa, 13 Oktober 2026 (Periode 6–12 Okt)",
-      meetingStatus: "Evaluasi Rapat Minggu Lalu (Siklus 8 · 13 Okt 2026)",
-      totalReelsUploaded: 18,
-      totalStoriesRecorded: 92,
-      totalDmInquiries: 27,
+      periodKey: "2026-11-17_to_2026-11-23",
+      startDate: "2026-11-17",
+      endDate: "2026-11-23",
+      meetingDateTitle: "Selasa, 24 November 2026 (Periode 17–23 Nov)",
+      meetingStatus: "Evaluasi Rapat Minggu Lalu (Siklus 14 · 24 Nov 2026)",
+      totalReelsUploaded: 30,
+      totalStoriesRecorded: 7,
+      totalDmInquiries: 22,
       topViralReels: [],
       frequentStoryInquiries: [],
       obstacleLogs: [],
     },
     nextTuesday: {
-      periodKey: "2026-09-29_to_2026-10-05",
-      startDate: "2026-09-29",
-      endDate: "2026-10-05",
-      meetingDateTitle: "Selasa, 6 Oktober 2026 (Periode 29 Sep – 5 Okt)",
-      meetingStatus: "Evaluasi Historis (Siklus 7 · 6 Okt 2026)",
-      totalReelsUploaded: 38,
-      totalStoriesRecorded: 7,
-      totalDmInquiries: 31,
+      periodKey: "2026-11-10_to_2026-11-16",
+      startDate: "2026-11-10",
+      endDate: "2026-11-16",
+      meetingDateTitle: "Selasa, 17 November 2026 (Periode 10–16 Nov)",
+      meetingStatus: "Evaluasi Historis (Siklus 13 · 17 Nov 2026)",
+      totalReelsUploaded: 28,
+      totalStoriesRecorded: 14,
+      totalDmInquiries: 25,
       topViralReels: [],
       frequentStoryInquiries: [],
       obstacleLogs: [],
@@ -122,27 +122,28 @@ export const ExecutiveMeetingRecap: React.FC<ExecutiveMeetingRecapProps> = ({
   const activePeriod =
     (periods as any)[selectedPeriodKey] ||
     (periods as any).currentMeeting ||
-    (periods as any).cycle9 ||
+    (periods as any).cycle15 ||
+    (periods as any).cycle14 ||
     (periods as any).lastTuesday ||
-    (periods as any).cycle8 ||
+    (periods as any).cycle13 ||
     (periods as any).nextTuesday;
   const pendingPics = picTracker.filter((p) => !p.isUpToDate);
 
   const periodOptions = [
     {
       key: "currentMeeting",
-      label: "Siklus 9 (Rapat 20 Okt 2026)",
-      dateRange: "13–19 Okt 2026",
+      label: "Siklus 15 (Rapat 1 Des 2026)",
+      dateRange: "24–30 Nov 2026",
     },
     {
       key: "lastTuesday",
-      label: "Siklus 8 (Rapat 13 Okt 2026)",
-      dateRange: "6–12 Okt 2026",
+      label: "Siklus 14 (Rapat 24 Nov 2026)",
+      dateRange: "17–23 Nov 2026",
     },
     {
       key: "nextTuesday",
-      label: "Siklus 7 (Rapat 6 Okt 2026)",
-      dateRange: "29 Sep – 5 Okt 2026",
+      label: "Siklus 13 (Rapat 17 Nov 2026)",
+      dateRange: "10–16 Nov 2026",
     },
   ];
 
