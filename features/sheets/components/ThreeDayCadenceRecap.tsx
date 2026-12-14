@@ -197,18 +197,44 @@ export const ThreeDayCadenceRecap: React.FC<ThreeDayCadenceRecapProps> = ({
         badge: isAfterMeetingCycle7 ? "SELESAI RAPAT" : "RAPAT BESOK (6 OKT)",
         category: "recent",
       },
+      "cycle-17": {
+        id: "cycle-17",
+        name: "Siklus 17 (8–14 Des) · Rapat 15 Des",
+        shortName: "Siklus 17 (8–14 Des)",
+        periodLabel: "8 s/d 14 Desember 2026 (Rapat 15 Des)",
+        status: "Siklus Evaluasi Utama (Persiapan Rapat Mingguan Selasa, 15 Desember 2026)",
+        startDate: "2026-12-08",
+        endDate: "2026-12-14",
+        isLiveInstagram: true,
+        description: "Siklus evaluasi mingguan pekan ke-2 Desember 2026 untuk persiapan Rapat Evaluasi Mingguan hari Selasa, 15 Desember 2026 (Cut-off 14 Desember 2026).",
+        badge: "SIKLUS AKTIF (RAPAT 15 DES)",
+        category: "active",
+      },
+      "cycle-16": {
+        id: "cycle-16",
+        name: "Siklus 16 (1–7 Des) · Rapat 8 Des",
+        shortName: "Siklus 16 (1–7 Des)",
+        periodLabel: "1 s/d 7 Desember 2026 (Rapat 8 Des)",
+        status: "Selesai Evaluasi Rapat 8 Des (Arsip)",
+        startDate: "2026-12-01",
+        endDate: "2026-12-07",
+        isLiveInstagram: true,
+        description: "Siklus evaluasi mingguan pekan ke-1 Desember 2026 untuk rapat evaluasi hari Selasa, 8 Desember 2026.",
+        badge: "SELESAI RAPAT (ARSIP)",
+        category: "recent",
+      },
       "cycle-15": {
         id: "cycle-15",
         name: "Siklus 15 (24–30 Nov) · Rapat 1 Des",
         shortName: "Siklus 15 (24–30 Nov)",
         periodLabel: "24 s/d 30 November 2026 (Rapat 1 Des)",
-        status: "Siklus Evaluasi Utama (Persiapan Rapat Bulanan Selasa, 1 Desember 2026)",
+        status: "Selesai Evaluasi Rapat Bulanan 1 Des (Arsip)",
         startDate: "2026-11-24",
         endDate: "2026-11-30",
         isLiveInstagram: true,
-        description: "Siklus evaluasi mingguan penutup November 2026 untuk persiapan Rapat Evaluasi Bulanan & Planning Desember hari Selasa, 1 Desember 2026 (Cut-off 30 November 2026).",
-        badge: "SIKLUS AKTIF (RAPAT 1 DES)",
-        category: "active",
+        description: "Siklus evaluasi mingguan penutup November 2026 untuk Rapat Evaluasi Bulanan Selasa, 1 Desember 2026.",
+        badge: "SELESAI RAPAT (ARSIP)",
+        category: "archive",
       },
       "cycle-14": {
         id: "cycle-14",
@@ -313,15 +339,15 @@ export const ThreeDayCadenceRecap: React.FC<ThreeDayCadenceRecapProps> = ({
       },
       "full-month": {
         id: "full-month",
-        name: "1 Bulan Penuh (Sep – Okt 2026) · Live IG",
-        shortName: "1 Bulan Penuh (Sep–Okt)",
-        periodLabel: `1 September s/d ${formatShortIndo(anchorDate)} 2026 (Bulan Penuh)`,
-        status: "Konsolidasi Bulanan Resmi Rapat",
-        startDate: "2026-09-01",
+        name: "1 Bulan Penuh (Desember 2026) · Live IG",
+        shortName: "1 Bulan Penuh (Des)",
+        periodLabel: `1 Desember s/d ${formatShortIndo(anchorDate)} 2026 (Desember Berjalan)`,
+        status: "Konsolidasi Bulanan Desember 2026",
+        startDate: "2026-12-01",
         endDate: anchorDate,
         isLiveInstagram: true,
-        description: "Rangkuman komprehensif performa 1 bulan penuh lintas 5 cabang (4 ISY + 1 Lunar).",
-        badge: "BULAN PENUH",
+        description: "Rangkuman komprehensif performa bulan Desember 2026 lintas 5 cabang (4 ISY + 1 Lunar).",
+        badge: "BULAN DESEMBER",
         category: "realtime",
       },
     };
@@ -332,6 +358,8 @@ export const ThreeDayCadenceRecap: React.FC<ThreeDayCadenceRecapProps> = ({
   const activeCycle =
     cycles[selectedCycle] ||
     cycles[ACTIVE_MEETING_CYCLE.id] ||
+    cycles["cycle-17"] ||
+    cycles["cycle-16"] ||
     cycles["cycle-15"] ||
     cycles["cycle-14"] ||
     cycles["cycle-13"] ||
@@ -633,7 +661,45 @@ Akses Dashboard Lengkap: ${PRODUCTION_BASE_URL}/spreadsheet`;
 
         {/* Horizontal Scrollable Quick Pill Bar (Single Clean Line, Zero Wrapping on Mobile) */}
         <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none py-0.5 -mx-1 px-1 flex-nowrap whitespace-nowrap text-xs">
-          {/* 1. Siklus 15 (Aktif Rapat Bulanan 1 Des) */}
+          {/* 1. Siklus 17 (Aktif Rapat 15 Des) */}
+          <button
+            type="button"
+            onClick={() => setSelectedCycle("cycle-17")}
+            className={`px-3 py-1.5 rounded-control text-xs font-semibold transition-all shrink-0 flex items-center gap-1.5 border ${
+              selectedCycle === "cycle-17"
+                ? "bg-brand text-white border-brand shadow-subtle ring-1 ring-brand"
+                : "bg-surface-secondary/70 hover:bg-surface border-border text-foreground hover:border-brand/30"
+            }`}
+          >
+            <span className={`w-1.5 h-1.5 rounded-full ${selectedCycle === "cycle-17" ? "bg-white" : "bg-emerald-500 animate-pulse"}`} />
+            <span>Siklus 17 (8–14 Des)</span>
+            <span className={`text-[9px] uppercase px-1.5 py-0.2 rounded font-bold ${
+              selectedCycle === "cycle-17" ? "bg-white/20 text-white" : "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400"
+            }`}>
+              Aktif
+            </span>
+          </button>
+
+          {/* 2. Siklus 16 (Rapat 8 Des - Selesai) */}
+          <button
+            type="button"
+            onClick={() => setSelectedCycle("cycle-16")}
+            className={`px-3 py-1.5 rounded-control text-xs font-semibold transition-all shrink-0 flex items-center gap-1.5 border ${
+              selectedCycle === "cycle-16"
+                ? "bg-brand text-white border-brand shadow-subtle ring-1 ring-brand"
+                : "bg-surface-secondary/70 hover:bg-surface border-border text-foreground hover:border-brand/30"
+            }`}
+          >
+            <Calendar className="w-3 h-3 text-foreground-muted" />
+            <span>Siklus 16 (1–7 Des)</span>
+            <span className={`text-[9px] uppercase px-1.5 py-0.2 rounded font-bold ${
+              selectedCycle === "cycle-16" ? "bg-white/20 text-white" : "bg-surface text-foreground-secondary border border-border/80"
+            }`}>
+              Rapat Lalu
+            </span>
+          </button>
+
+          {/* 3. Siklus 15 (Rapat Bulanan 1 Des - Arsip) */}
           <button
             type="button"
             onClick={() => setSelectedCycle("cycle-15")}
@@ -643,48 +709,10 @@ Akses Dashboard Lengkap: ${PRODUCTION_BASE_URL}/spreadsheet`;
                 : "bg-surface-secondary/70 hover:bg-surface border-border text-foreground hover:border-brand/30"
             }`}
           >
-            <span className={`w-1.5 h-1.5 rounded-full ${selectedCycle === "cycle-15" ? "bg-white" : "bg-emerald-500 animate-pulse"}`} />
+            <Calendar className="w-3 h-3 text-foreground-muted" />
             <span>Siklus 15 (24–30 Nov)</span>
             <span className={`text-[9px] uppercase px-1.5 py-0.2 rounded font-bold ${
-              selectedCycle === "cycle-15" ? "bg-white/20 text-white" : "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400"
-            }`}>
-              Aktif
-            </span>
-          </button>
-
-          {/* 2. Siklus 14 (Rapat 24 Nov - Selesai) */}
-          <button
-            type="button"
-            onClick={() => setSelectedCycle("cycle-14")}
-            className={`px-3 py-1.5 rounded-control text-xs font-semibold transition-all shrink-0 flex items-center gap-1.5 border ${
-              selectedCycle === "cycle-14"
-                ? "bg-brand text-white border-brand shadow-subtle ring-1 ring-brand"
-                : "bg-surface-secondary/70 hover:bg-surface border-border text-foreground hover:border-brand/30"
-            }`}
-          >
-            <Calendar className="w-3 h-3 text-foreground-muted" />
-            <span>Siklus 14 (17–23 Nov)</span>
-            <span className={`text-[9px] uppercase px-1.5 py-0.2 rounded font-bold ${
-              selectedCycle === "cycle-14" ? "bg-white/20 text-white" : "bg-surface text-foreground-secondary border border-border/80"
-            }`}>
-              Rapat Lalu
-            </span>
-          </button>
-
-          {/* 3. Siklus 13 (Rapat 17 Nov - Arsip) */}
-          <button
-            type="button"
-            onClick={() => setSelectedCycle("cycle-13")}
-            className={`px-3 py-1.5 rounded-control text-xs font-semibold transition-all shrink-0 flex items-center gap-1.5 border ${
-              selectedCycle === "cycle-13"
-                ? "bg-brand text-white border-brand shadow-subtle ring-1 ring-brand"
-                : "bg-surface-secondary/70 hover:bg-surface border-border text-foreground hover:border-brand/30"
-            }`}
-          >
-            <Calendar className="w-3 h-3 text-foreground-muted" />
-            <span>Siklus 13 (10–16 Nov)</span>
-            <span className={`text-[9px] uppercase px-1.5 py-0.2 rounded font-bold ${
-              selectedCycle === "cycle-13" ? "bg-white/20 text-white" : "bg-surface text-foreground-secondary border border-border/80"
+              selectedCycle === "cycle-15" ? "bg-white/20 text-white" : "bg-surface text-foreground-secondary border border-border/80"
             }`}>
               Arsip
             </span>
@@ -709,7 +737,7 @@ Akses Dashboard Lengkap: ${PRODUCTION_BASE_URL}/spreadsheet`;
             </span>
           </button>
 
-          {/* 5. 1 Bulan Penuh November 2026 */}
+          {/* 5. 1 Bulan Penuh Desember 2026 */}
           <button
             type="button"
             onClick={() => setSelectedCycle("full-month")}
@@ -720,11 +748,11 @@ Akses Dashboard Lengkap: ${PRODUCTION_BASE_URL}/spreadsheet`;
             }`}
           >
             <Layers className="w-3 h-3" />
-            <span>1 Bulan Penuh (Nov)</span>
+            <span>1 Bulan Penuh (Des)</span>
           </button>
 
           {/* Dynamic Pill: If selectedCycle is another cycle not in the quick bar */}
-          {!["cycle-15", "cycle-14", "cycle-13", "full-week", "full-month"].includes(selectedCycle) && (
+          {!["cycle-17", "cycle-16", "cycle-15", "full-week", "full-month"].includes(selectedCycle) && (
             <button
               type="button"
               onClick={() => setSelectedCycle(selectedCycle)}
@@ -822,9 +850,9 @@ Akses Dashboard Lengkap: ${PRODUCTION_BASE_URL}/spreadsheet`;
               <div>
                 <span className="text-[10px] uppercase font-bold tracking-wider text-emerald-700 dark:text-emerald-400 mb-1.5 flex items-center gap-1.5">
                   <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                  Siklus Berjalan (Aktif Pekan Ini — Rapat Bulanan Selasa, 1 Desember 2026)
+                  Siklus Berjalan (Aktif Pekan Ini — Rapat Mingguan Selasa, 15 Desember 2026)
                 </span>
-                {["cycle-15"].map((k) => {
+                {["cycle-17"].map((k) => {
                   const c = cycles[k];
                   if (!c) return null;
                   const isSel = selectedCycle === k;
@@ -904,14 +932,14 @@ Akses Dashboard Lengkap: ${PRODUCTION_BASE_URL}/spreadsheet`;
                 </div>
               </div>
 
-              {/* Group 3: Arsip Rapat November 2026 */}
+              {/* Group 3: Arsip Rapat November–Desember 2026 */}
               <div>
                 <span className="text-[10px] uppercase font-bold tracking-wider text-foreground-muted mb-1.5 flex items-center gap-1">
                   <Calendar className="w-3 h-3 text-foreground-muted" />
-                  Siklus Evaluasi November 2026
+                  Siklus Evaluasi November – Desember 2026
                 </span>
                 <div className="space-y-1.5">
-                  {["cycle-14", "cycle-13", "cycle-12", "cycle-11"].map((k) => {
+                  {["cycle-16", "cycle-15", "cycle-14", "cycle-13", "cycle-12", "cycle-11"].map((k) => {
                     const c = cycles[k];
                     if (!c) return null;
                     const isSel = selectedCycle === k;

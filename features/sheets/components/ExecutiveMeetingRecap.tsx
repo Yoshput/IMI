@@ -79,6 +79,32 @@ export const ExecutiveMeetingRecap: React.FC<ExecutiveMeetingRecapProps> = ({
 
   const periods = executiveRecap.periods || {
     currentMeeting: {
+      periodKey: "2026-12-08_to_2026-12-14",
+      startDate: "2026-12-08",
+      endDate: "2026-12-14",
+      meetingDateTitle: "Selasa, 15 Desember 2026 (Periode 8–14 Des)",
+      meetingStatus: "Evaluasi Rapat Terkini (Siklus 17 · 15 Des 2026)",
+      totalReelsUploaded: 17,
+      totalStoriesRecorded: 6,
+      totalDmInquiries: 39,
+      topViralReels: [],
+      frequentStoryInquiries: [],
+      obstacleLogs: [],
+    },
+    lastTuesday: {
+      periodKey: "2026-12-01_to_2026-12-07",
+      startDate: "2026-12-01",
+      endDate: "2026-12-07",
+      meetingDateTitle: "Selasa, 8 Desember 2026 (Periode 1–7 Des)",
+      meetingStatus: "Evaluasi Rapat Minggu Lalu (Siklus 16 · 8 Des 2026)",
+      totalReelsUploaded: 30,
+      totalStoriesRecorded: 8,
+      totalDmInquiries: 37,
+      topViralReels: [],
+      frequentStoryInquiries: [],
+      obstacleLogs: [],
+    },
+    nextTuesday: {
       periodKey: "2026-11-24_to_2026-11-30",
       startDate: "2026-11-24",
       endDate: "2026-11-30",
@@ -91,59 +117,33 @@ export const ExecutiveMeetingRecap: React.FC<ExecutiveMeetingRecapProps> = ({
       frequentStoryInquiries: [],
       obstacleLogs: [],
     },
-    lastTuesday: {
-      periodKey: "2026-11-17_to_2026-11-23",
-      startDate: "2026-11-17",
-      endDate: "2026-11-23",
-      meetingDateTitle: "Selasa, 24 November 2026 (Periode 17–23 Nov)",
-      meetingStatus: "Evaluasi Rapat Minggu Lalu (Siklus 14 · 24 Nov 2026)",
-      totalReelsUploaded: 30,
-      totalStoriesRecorded: 7,
-      totalDmInquiries: 22,
-      topViralReels: [],
-      frequentStoryInquiries: [],
-      obstacleLogs: [],
-    },
-    nextTuesday: {
-      periodKey: "2026-11-10_to_2026-11-16",
-      startDate: "2026-11-10",
-      endDate: "2026-11-16",
-      meetingDateTitle: "Selasa, 17 November 2026 (Periode 10–16 Nov)",
-      meetingStatus: "Evaluasi Historis (Siklus 13 · 17 Nov 2026)",
-      totalReelsUploaded: 28,
-      totalStoriesRecorded: 14,
-      totalDmInquiries: 25,
-      topViralReels: [],
-      frequentStoryInquiries: [],
-      obstacleLogs: [],
-    },
   };
 
   const activePeriod =
     (periods as any)[selectedPeriodKey] ||
     (periods as any).currentMeeting ||
+    (periods as any).cycle17 ||
+    (periods as any).cycle16 ||
     (periods as any).cycle15 ||
-    (periods as any).cycle14 ||
     (periods as any).lastTuesday ||
-    (periods as any).cycle13 ||
     (periods as any).nextTuesday;
   const pendingPics = picTracker.filter((p) => !p.isUpToDate);
 
   const periodOptions = [
     {
       key: "currentMeeting",
-      label: "Siklus 15 (Rapat 1 Des 2026)",
-      dateRange: "24–30 Nov 2026",
+      label: "Siklus 17 (Rapat 15 Des 2026)",
+      dateRange: "8–14 Des 2026",
     },
     {
       key: "lastTuesday",
-      label: "Siklus 14 (Rapat 24 Nov 2026)",
-      dateRange: "17–23 Nov 2026",
+      label: "Siklus 16 (Rapat 8 Des 2026)",
+      dateRange: "1–7 Des 2026",
     },
     {
       key: "nextTuesday",
-      label: "Siklus 13 (Rapat 17 Nov 2026)",
-      dateRange: "10–16 Nov 2026",
+      label: "Siklus 15 (Rapat 1 Des 2026)",
+      dateRange: "24–30 Nov 2026",
     },
   ];
 

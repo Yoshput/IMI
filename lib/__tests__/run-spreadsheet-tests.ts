@@ -49,22 +49,34 @@ function assertEqual<T>(actual: T, expected: T, testName: string) {
 console.log('🧪 Memulai Pengujian Unit Modul Spreadsheet & Cadence Intelligence...\n');
 
 // ============================================================================
-// TEST 1: KONFIGURASI SIKLUS 15 & ARSIP SIKLUS SEBELUMNYA
+// TEST 1: KONFIGURASI SIKLUS 17 & ARSIP SIKLUS SEBELUMNYA
 // ============================================================================
 console.log('--- TEST GROUP 1: Cadence Cycle Configuration ---');
-assertEqual(ACTIVE_MEETING_CYCLE.id, 'cycle-15', 'Active cycle must be cycle-15');
-assertEqual(ACTIVE_MEETING_CYCLE.startDate, '2026-11-24', 'Cycle 15 start date must be 2026-11-24');
-assertEqual(ACTIVE_MEETING_CYCLE.endDate, '2026-11-30', 'Cycle 15 end date must be 2026-11-30');
-assertEqual(ACTIVE_MEETING_CYCLE.meetingTarget, 'Selasa, 1 Desember 2026 (Rapat Bulanan)', 'Cycle 15 meeting target must be Selasa, 1 Desember 2026 (Rapat Bulanan)');
+assertEqual(ACTIVE_MEETING_CYCLE.id, 'cycle-17', 'Active cycle must be cycle-17');
+assertEqual(ACTIVE_MEETING_CYCLE.startDate, '2026-12-08', 'Cycle 17 start date must be 2026-12-08');
+assertEqual(ACTIVE_MEETING_CYCLE.endDate, '2026-12-14', 'Cycle 17 end date must be 2026-12-14');
+assertEqual(ACTIVE_MEETING_CYCLE.meetingTarget, 'Selasa, 15 Desember 2026', 'Cycle 17 meeting target must be Selasa, 15 Desember 2026');
+
+const cycle16 = CADENCE_CYCLES.find((c) => c.id === 'cycle-16');
+assert(!!cycle16, 'Cycle 16 must exist as previous cycle');
+assertEqual(cycle16?.startDate, '2026-12-01', 'Cycle 16 start date must be 2026-12-01');
+assertEqual(cycle16?.endDate, '2026-12-07', 'Cycle 16 end date must be 2026-12-07');
+assertEqual(cycle16?.isArchive, true, 'Cycle 16 must be flagged as archive');
+
+const cycle15 = CADENCE_CYCLES.find((c) => c.id === 'cycle-15');
+assert(!!cycle15, 'Cycle 15 must exist as archive');
+assertEqual(cycle15?.startDate, '2026-11-24', 'Cycle 15 start date must be 2026-11-24');
+assertEqual(cycle15?.endDate, '2026-11-30', 'Cycle 15 end date must be 2026-11-30');
+assertEqual(cycle15?.isArchive, true, 'Cycle 15 must be flagged as archive');
 
 const cycle14 = CADENCE_CYCLES.find((c) => c.id === 'cycle-14');
-assert(!!cycle14, 'Cycle 14 must exist as previous cycle');
+assert(!!cycle14, 'Cycle 14 must exist as archive');
 assertEqual(cycle14?.startDate, '2026-11-17', 'Cycle 14 start date must be 2026-11-17');
 assertEqual(cycle14?.endDate, '2026-11-23', 'Cycle 14 end date must be 2026-11-23');
 assertEqual(cycle14?.isArchive, true, 'Cycle 14 must be flagged as archive');
 
 const cycle13 = CADENCE_CYCLES.find((c) => c.id === 'cycle-13');
-assert(!!cycle13, 'Cycle 13 must exist as previous cycle');
+assert(!!cycle13, 'Cycle 13 must exist as archive');
 assertEqual(cycle13?.startDate, '2026-11-10', 'Cycle 13 start date must be 2026-11-10');
 assertEqual(cycle13?.endDate, '2026-11-16', 'Cycle 13 end date must be 2026-11-16');
 assertEqual(cycle13?.isArchive, true, 'Cycle 13 must be flagged as archive');
@@ -75,14 +87,14 @@ assertEqual(cycle8?.startDate, '2026-10-06', 'Cycle 8 start date must be 2026-10
 assertEqual(cycle8?.endDate, '2026-10-12', 'Cycle 8 end date must be 2026-10-12');
 assertEqual(cycle8?.isArchive, true, 'Cycle 8 must be flagged as archive');
 
-const resolvedC15 = resolveActiveCycle('cycle-15');
-assertEqual(resolvedC15.id, 'cycle-15', 'resolveActiveCycle("cycle-15") resolves to cycle-15');
+const resolvedC17 = resolveActiveCycle('cycle-17');
+assertEqual(resolvedC17.id, 'cycle-17', 'resolveActiveCycle("cycle-17") resolves to cycle-17');
 
 const resolvedDefault = resolveActiveCycle();
-assertEqual(resolvedDefault.id, 'cycle-15', 'resolveActiveCycle() defaults to active cycle (cycle-15)');
+assertEqual(resolvedDefault.id, 'cycle-17', 'resolveActiveCycle() defaults to active cycle (cycle-17)');
 
 const resolvedUnknown = resolveActiveCycle('cycle-999');
-assertEqual(resolvedUnknown.id, 'cycle-15', 'resolveActiveCycle("cycle-999") safely falls back to active cycle');
+assertEqual(resolvedUnknown.id, 'cycle-17', 'resolveActiveCycle("cycle-999") safely falls back to active cycle');
 
 // ============================================================================
 // TEST 2: CANONICAL BASE URL & WIB UTILS

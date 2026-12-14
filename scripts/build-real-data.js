@@ -739,6 +739,27 @@ async function main() {
     };
   };
 
+  const periodCycle17 = buildPeriodRecap(
+    '2026-12-08',
+    '2026-12-14',
+    'Selasa, 15 Desember 2026 (Siklus 17 · 8–14 Des)',
+    'Evaluasi Rapat Terkini (Siklus 17 · 15 Des 2026)'
+  );
+
+  const periodCycle16 = buildPeriodRecap(
+    '2026-12-01',
+    '2026-12-07',
+    'Selasa, 8 Desember 2026 (Siklus 16 · 1–7 Des)',
+    'Evaluasi Rapat Minggu Lalu (Siklus 16 · 8 Des 2026)'
+  );
+
+  const periodMonthDecember = buildPeriodRecap(
+    '2026-12-01',
+    '2026-12-31',
+    'Laporan Bulanan Desember 2026 (1–31 Des)',
+    'Rekap Capaian Bulanan Desember 2026'
+  );
+
   const periodCycle15 = buildPeriodRecap(
     '2026-11-24',
     '2026-11-30',
@@ -1065,8 +1086,8 @@ async function main() {
       formProposal: formProposal,
       formPengajuan: formPengajuan,
       executiveRecap: {
-        meetingTarget: 'Rapat Evaluasi Bulanan November & Planning Desember (Selasa, 1 Desember 2026)',
-        activeCycleId: 'cycle-15',
+        meetingTarget: 'Rapat Evaluasi Mingguan (Selasa, 15 Desember 2026)',
+        activeCycleId: 'cycle-17',
         liveFollowersByBranch: igLiveCache?.accounts || null,
         spreadsheetFollowersByBranch: spreadsheetFollowersByBranch,
         igLiveCache: igLiveCache || null,
@@ -1076,6 +1097,8 @@ async function main() {
           tiktok: totalNetworkTT,
         },
         periods: {
+          cycle17: periodCycle17,
+          cycle16: periodCycle16,
           cycle15: periodCycle15,
           cycle14: periodCycle14,
           cycle13: periodCycle13,
@@ -1087,11 +1110,12 @@ async function main() {
           cycle7: periodCycle7,
           cycle6: periodCycle6,
           cycle5: periodCycle5,
+          monthDecember: periodMonthDecember,
           monthNovember: periodMonthNovember,
           // Backward-compatibility keys for existing UI components:
-          currentMeeting: periodCycle15,
-          lastTuesday: periodCycle14,
-          nextTuesday: periodCycle13,
+          currentMeeting: periodCycle17,
+          lastTuesday: periodCycle16,
+          nextTuesday: periodCycle15,
         },
         activePeriodKey: 'currentMeeting',
       },

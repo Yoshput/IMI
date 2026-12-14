@@ -75,7 +75,7 @@ export const MonthlyCcDesignReportView: React.FC<MonthlyCcDesignReportViewProps>
 
   // 2. Filter Controls
   const [selectedMonth, setSelectedMonth] = useState<string>(
-    () => initialMonth || "2026-11" // Default to November 2026 for Monthly Meeting
+    () => initialMonth || "2026-12" // Default to December 2026
   );
   const [selectedWeek, setSelectedWeek] = useState<WeekFilterKey>("w4_monthly");
   const [selectedAccount, setSelectedAccount] = useState<string>("@iseeyou.glasses");

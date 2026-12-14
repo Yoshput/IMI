@@ -15,14 +15,14 @@ interface PerformanceHeaderProps {
 }
 
 export const PerformanceHeader: React.FC<PerformanceHeaderProps> = ({
-  periodLabel = "Siklus 15 · 24–30 November 2026 · Rapat Bulanan 1 Desember",
+  periodLabel = "Siklus 17 · 8–14 Desember 2026 · Rapat 15 Desember",
   publishTargetAchieved = true,
-  totalPostsPublished = 24,
+  totalPostsPublished = 17,
   targetQuotaTotal = 14,
-  wowGrowthText = "Target Kuota 171.4% (24/14 Konten) · Kumulatif Nov: 130+ Konten",
-  provenanceDate = "30 November 2026",
-  provenanceLabel = "Data sinkronisasi Google Sheets 5 Cabang terverifikasi per 30 November 2026",
-  contextSubtitle = "Optik I See You (PWT · PBG · CLP · WNS) · Lunar Eyewear Tegal · Konsolidasi Intelligence Bulanan",
+  wowGrowthText = "Target Kuota 121.4% (17/14 Konten) · Kumulatif Des: 47 Konten",
+  provenanceDate = "14 Desember 2026",
+  provenanceLabel = "Data sinkronisasi Google Sheets 5 Cabang terverifikasi per 14 Desember 2026",
+  contextSubtitle = "Optik I See You (PWT · PBG · CLP · WNS) · Lunar Eyewear Tegal · Konsolidasi Intelligence Mingguan",
   branchTitle,
 }) => {
   return (

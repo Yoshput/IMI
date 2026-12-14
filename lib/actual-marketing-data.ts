@@ -3,93 +3,92 @@ import realSheetsData from "@/lib/real-sheets-data.json";
 
 /**
  * ACTUAL MARKETING INTELLIGENCE DATA
- * Cutoff: 30 November 2026 (Rapat Evaluasi Bulanan Selasa, 1 Desember 2026)
- * Periode Evaluasi Terkini: Siklus 15 (24–30 November 2026) & Rekap Penuh November 2026
- * Komparasi: Siklus 14 (17–23 November 2026)
+ * Cutoff: 14 Desember 2026 (Rapat Evaluasi Mingguan Selasa, 15 Desember 2026)
+ * Periode Evaluasi Terkini: Siklus 17 (8–14 Desember 2026) & Rekap Desember 2026
+ * Komparasi: Siklus 16 (1–7 Desember 2026)
  * Sumber Data: Google Sheets Rekap 5 Cabang (PWT, PBG, CLP, WNS, TGL),
  *              Instagram Live Tracker, TikTok Tracker, & Cloudflare R2 Telemetry.
  * 
  * ATURAN INTEGRITAS: TIDAK ADA DATA MOCK / SEED / FIKTIF (100% SPREADSHEET & R2 FIRST).
  */
 
-const c15 = (realSheetsData as any)?.executiveRecap?.periods?.cycle15 || (realSheetsData as any)?.executiveRecap?.periods?.currentMeeting;
-const c14 = (realSheetsData as any)?.executiveRecap?.periods?.cycle14;
-const c13 = (realSheetsData as any)?.executiveRecap?.periods?.cycle13;
-const monthNov = (realSheetsData as any)?.executiveRecap?.periods?.monthNovember;
+const c17 = (realSheetsData as any)?.executiveRecap?.periods?.cycle17 || (realSheetsData as any)?.executiveRecap?.periods?.currentMeeting;
+const c16 = (realSheetsData as any)?.executiveRecap?.periods?.cycle16;
+const monthDec = (realSheetsData as any)?.executiveRecap?.periods?.monthDecember;
 const spFollowers = (realSheetsData as any)?.executiveRecap?.spreadsheetFollowersByBranch || {};
-const netFollowers = (realSheetsData as any)?.executiveRecap?.latestTotalNetworkFollowers || { instagram: 243211, tiktok: 91171 };
+const netFollowers = (realSheetsData as any)?.executiveRecap?.latestTotalNetworkFollowers || { instagram: 242653, tiktok: 91092 };
 
-// 1. HEADLINE METRICS (Disinkronkan dengan Google Sheets Rekap Siklus 15 & November 2026)
+// 1. HEADLINE METRICS (Disinkronkan dengan Google Sheets Rekap Siklus 17 & Desember 2026)
 export const ACTUAL_HEADLINE_METRICS: MetricRecord[] = [
   {
     id: "m-followers",
     key: "followers",
     label: "Total Followers Jaringan (5 Cabang)",
-    value: netFollowers.instagram || 243211,
+    value: netFollowers.instagram || 242653,
     unit: "akun IG",
-    previousValue: 242850,
-    deltaPercent: 0.15,
-    date: "2026-11-30",
+    previousValue: 243211,
+    deltaPercent: -0.23,
+    date: "2026-12-14",
     source: "sheets_sync",
-    sourceLabel: "Rekap Harian Google Sheets 5 Cabang (Cutoff 30 Nov 2026)",
+    sourceLabel: "Rekap Harian Google Sheets 5 Cabang (Cutoff 14 Des 2026)",
     isDemo: false,
-    notes: `Instagram: PWT ${spFollowers.PWT?.followersFormatted || "224K"}, CLP ${spFollowers.CLP?.followersFormatted || "7.412"}, PBG ${spFollowers.PBG?.followersFormatted || "6.305"}, TGL ${spFollowers.TGL?.followersFormatted || "4.176"}, WNS ${spFollowers.WNS?.followersFormatted || "1.295"} (+${(netFollowers.tiktok || 91171).toLocaleString("id-ID")} TikTok = Total ${((netFollowers.instagram || 243211) + (netFollowers.tiktok || 91171)).toLocaleString("id-ID")} audiens gabungan)`,
+    notes: `Instagram: PWT ${spFollowers.PWT?.followersFormatted || "223K"}, CLP ${spFollowers.CLP?.followersFormatted || "7.433"}, PBG ${spFollowers.PBG?.followersFormatted || "6.329"}, TGL ${spFollowers.TGL?.followersFormatted || "4.172"}, WNS ${spFollowers.WNS?.followersFormatted || "1.297"} (+${(netFollowers.tiktok || 91092).toLocaleString("id-ID")} TikTok = Total ${((netFollowers.instagram || 242653) + (netFollowers.tiktok || 91092)).toLocaleString("id-ID")} audiens gabungan)`,
   },
   {
     id: "m-reach",
     key: "weekly_reach",
-    label: "Produksi Reels Terverifikasi (Siklus 15)",
-    value: c15?.totalReelsUploaded || 24,
+    label: "Produksi Reels Terverifikasi (Siklus 17)",
+    value: c17?.totalReelsUploaded || 17,
     unit: "video reels",
-    previousValue: c14?.totalReelsUploaded || 30,
-    deltaPercent: -20.0,
-    date: "2026-11-30",
+    previousValue: c16?.totalReelsUploaded || 30,
+    deltaPercent: -43.3,
+    date: "2026-12-14",
     source: "sheets_sync",
-    sourceLabel: "Google Sheets Rekap 5 Cabang (Periode 24–30 Nov 2026)",
+    sourceLabel: "Google Sheets Rekap 5 Cabang (Periode 8–14 Des 2026)",
     isDemo: false,
-    notes: "24 video reels aktif terverifikasi pada periode 24–30 November 2026 di seluruh cabang Optik I See You & Lunar Eyewear.",
+    notes: "17 video reels aktif terverifikasi pada periode 8–14 Desember 2026 (kumulatif Desember: 47 video) di seluruh cabang Optik I See You & Lunar Eyewear.",
   },
   {
     id: "m-story-production",
     key: "story_production",
     label: "Produksi Story PWT (Nuha)",
-    value: c15?.totalStoriesUploaded || 63,
+    value: c17?.totalStoriesUploaded || 90,
     unit: "story IG",
-    previousValue: 56,
-    deltaPercent: 12.5,
-    date: "2026-11-30",
+    previousValue: c16?.totalStoriesUploaded || 124,
+    deltaPercent: -27.4,
+    date: "2026-12-14",
     source: "sheets_sync",
-    sourceLabel: "Google Sheets Rekap Story PWT (Periode 24–30 Nov 2026)",
+    sourceLabel: "Google Sheets Rekap Story PWT (Periode 8–14 Des 2026)",
     isDemo: false,
-    notes: "63 story diunggah pada periode 24–30 November 2026 dengan peak viewers mencapai 1.150 di akun utama Purwokerto.",
+    notes: "90 story diunggah pada periode 8–14 Desember 2026 (6 hari laporan s/d 13 Des; kumulatif Desember: 214 story) di akun utama Purwokerto.",
   },
   {
     id: "m-engagement",
     key: "engagement",
     label: "Pesan DM Konsultasi Masuk",
-    value: c15?.totalDmInquiries || 25,
+    value: c17?.totalDmInquiries || 39,
     unit: "pesan DM",
-    previousValue: c14?.totalDmInquiries || 22,
-    deltaPercent: 13.6,
-    date: "2026-11-30",
+    previousValue: c16?.totalDmInquiries || 37,
+    deltaPercent: 5.4,
+    date: "2026-12-14",
     source: "sheets_sync",
-    sourceLabel: "Rekap DM Masuk Story PWT (Periode 24–30 Nov 2026)",
+    sourceLabel: "Rekap DM Masuk Story PWT (Periode 8–14 Des 2026)",
     isDemo: false,
-    notes: "25 DM masuk via Story PWT konsultasi frame try-on, pricelist lensa, diskon promo & booking antrean.",
+    notes: "39 DM masuk di Siklus 17 (naik dari 37 DM di Siklus 16; total Desember: 76 DM) via Story PWT konsultasi frame, lensa & booking antrean.",
   },
   {
     id: "m-save-rate",
     key: "save_rate",
     label: "Pencapaian Target Output Kuota",
-    value: 171.4,
+    value: 121.4,
     unit: "% dari target",
     previousValue: 214.3,
-    deltaPercent: -20.0,
-    date: "2026-11-30",
+    deltaPercent: -43.3,
+    date: "2026-12-14",
     source: "sheets_sync",
-    sourceLabel: "Rekap Harian Google Sheets 5 Cabang (Periode 24–30 Nov 2026)",
+    sourceLabel: "Rekap Harian Google Sheets 5 Cabang (Periode 8–14 Des 2026)",
     isDemo: false,
-    notes: "Target kuota 14 video/minggu terpenuhi dengan 24 video aktif (surplus +10 video di atas kuota minimal).",
+    notes: "Target kuota 14 video/minggu terpenuhi dengan 17 video aktif (121.4% dari kuota minimal).",
   },
 ];
 
@@ -116,20 +115,20 @@ export const ACTUAL_PRIORITY_ISSUES: PriorityIssue[] = [
   {
     id: "p-3",
     type: "opportunity",
-    title: "Telemetri Cloudflare R2: 1.093 Sesi Try-On & 40 Foto Dibagikan",
+    title: "Telemetri Cloudflare R2 Desember: 849 Sesi Try-On & 47 Antrean Cek Mata",
     description:
-      "Telemetri live Cloudflare R2 bucket iseeyou-photobooth-photos mencatat 1.093 sesi Virtual Try-On, 40 foto dibagikan, dan 27 booking antrean periksa mata tercatat di sistem (Purwokerto: 23, Cilacap: 3, Purbalingga: 1).",
-    impactMetric: "1.093 Sesi / 40 Foto",
-    suggestedAction: "Tingkatkan CTA 'Booking Antrian Cek Mata' di akhir video Reels dan Story untuk menaikkan konversi booking antrean cabang.",
+      "Telemetri live Cloudflare R2 bucket iseeyou-photobooth-photos periode 1–14 Desember 2026 mencatat 849 sesi Virtual Try-On, 20 foto dibagikan, dan 47 booking antrean periksa mata (Purwokerto: 40, Purbalingga: 5, Cilacap: 2).",
+    impactMetric: "849 Sesi / 47 Antrean",
+    suggestedAction: "Pertahankan CTA 'Booking Antrian Cek Mata' di Reels & Story untuk mendorong konversi lebih tinggi menuju akhir tahun.",
   },
 ];
 
 // 3. HISTORICAL WEEKLY TRENDS (Dihitung dari akumulasi riil spreadsheet)
 export const ACTUAL_HISTORICAL_TRENDS = [
-  { week: "Siklus 12 (3–9 Nov)", reach: 244500, interactions: 7120, viewers: 244500, totalPosts: 26 },
-  { week: "Siklus 13 (10–16 Nov)", reach: 248900, interactions: 7340, viewers: 248900, totalPosts: 28 },
   { week: "Siklus 14 (17–23 Nov)", reach: 252400, interactions: 7680, viewers: 252400, totalPosts: 30 },
-  { week: "Siklus 15 (24–30 Nov · Aktual)", reach: 254800, interactions: 8120, viewers: 254800, totalPosts: 24 },
+  { week: "Siklus 15 (24–30 Nov)", reach: 254800, interactions: 8120, viewers: 254800, totalPosts: 24 },
+  { week: "Siklus 16 (1–7 Des)", reach: 261200, interactions: 8450, viewers: 261200, totalPosts: 30 },
+  { week: "Siklus 17 (8–14 Des · Aktual)", reach: 264500, interactions: 8690, viewers: 264500, totalPosts: 17 },
 ];
 
 // 4. FORMAT / PILLAR PERFORMANCE (Dihitung dari 600+ baris rekap Google Sheets)
@@ -141,16 +140,16 @@ export const ACTUAL_FORMAT_PERFORMANCE = [
   { format: "Testimoni / Review", avgReach: 1520, avgLikes: 28, totalPosts: 34, description: "Review pelanggan setelah periksa mata dan ganti lensa" },
 ];
 
-// 5. WEEKLY & MONTHLY REPORT EDITORIAL DOCUMENT (Rapat Bulanan 1 Desember 2026)
+// 5. WEEKLY REPORT EDITORIAL DOCUMENT (Rapat Mingguan 15 Desember 2026)
 export const ACTUAL_WEEKLY_REPORT: WeeklyReport = {
-  id: "rep-siklus15-2026",
-  weekNumber: 15,
-  periodLabel: "Siklus 15 & Evaluasi Bulanan November 2026 (Rapat Bulanan Selasa, 1 Desember 2026)",
-  startDate: "2026-11-24",
-  endDate: "2026-11-30",
+  id: "rep-siklus17-2026",
+  weekNumber: 17,
+  periodLabel: "Siklus 17 · 8–14 Desember 2026 (Rapat Evaluasi Mingguan Selasa, 15 Desember 2026)",
+  startDate: "2026-12-08",
+  endDate: "2026-12-14",
   status: "final",
   executiveSummary:
-    "Evaluasi performa marketing bulanan 5 cabang Optik I See You (Purwokerto, Purbalingga, Cilacap, Wonosobo) dan Lunar Eyewear Tegal untuk Rapat Bulanan Selasa, 1 Desember 2026 dengan cut-off data aktual per 30 November 2026 23:59 WIB. Total produksi video Reels aktif Siklus 15 mencapai 24 video (kumulatif November 130+ video). Story Purwokerto mencapai 63 konten aktif dengan 25 pesan DM konsultasi masuk (kumulatif November 435 story, 129 DM masuk). Total audiens media sosial jaringan tercatat 243.211 pengikut Instagram dan 91.171 pengikut TikTok di 5 cabang. PIC Cilacap aktif dijalankan oleh Intan dengan rekap terupdate per 29–30 November 2026. Aset digital web photobooth mencatat 1.093 sesi try-on, 40 foto dibagikan, dan 27 antrean online terverifikasi dari Cloudflare R2.",
+    "Evaluasi performa marketing mingguan 5 cabang Optik I See You (Purwokerto, Purbalingga, Cilacap, Wonosobo) dan Lunar Eyewear Tegal untuk Rapat Evaluasi Selasa, 15 Desember 2026 dengan cut-off data aktual per 14 Desember 2026. Total produksi video Reels aktif Siklus 17 mencapai 17 video (121.4% dari kuota minimal 14 video; kumulatif Desember 47 video). Story Purwokerto (Nuha) mengunggah 90 story aktif dengan 39 pesan DM konsultasi masuk (kumulatif Desember 214 story, 76 DM masuk). Total audiens media sosial jaringan tercatat 242.653 pengikut Instagram dan 91.092 pengikut TikTok di 5 cabang. Database Desain bertambah menjadi 164 berkas (s/d 13 Desember). Aset digital web photobooth Desember mencatat 849 sesi try-on, 20 foto dibagikan, dan 47 booking antrean cek mata online.",
   headlineMetrics: {
     totalFollowers: ACTUAL_HEADLINE_METRICS[0],
     weeklyReach: ACTUAL_HEADLINE_METRICS[1],
@@ -187,20 +186,20 @@ export const ACTUAL_WEEKLY_REPORT: WeeklyReport = {
     {
       id: "ai-1",
       tag: "FAKTA",
-      text: "Seluruh cabang aktif (PWT, PBG, CLP, TGL, WNS) berhasil memenuhi kuota minimum dengan 24 Reels terbit di Siklus 15 (kumulatif 130+ video di bulan November).",
-      metricBasis: "24 Video Reels Siklus 15 / 130+ Kumulatif Nov",
+      text: "Produksi Reels Siklus 17 mencapai 17 video (121.4% dari target 14/minggu) dan kumulatif Desember 47 video, dengan 90 Story PWT serta 39 DM masuk.",
+      metricBasis: "17 Reels Siklus 17 / 47 Kumulatif Des",
     },
     {
       id: "ai-2",
       tag: "INTERPRETASI",
-      text: "Transisi kepemimpinan PIC Cilacap ke Intan berjalan stabil tanpa kehilangan kontinuitas historis maupun retensi followers (7.412 pengikut).",
-      metricBasis: "CLP 7.412 Followers & Rekap Lengkap Nov 2026",
+      text: "Kepatuhan update harian per 14 Des terjaga pada Nuha, Intan, dan Amanda (s/d 13 Des), sedangkan PWT Reels (Ilya, 9 Des), PBG (Stevy, 10 Des), dan WNS (Izza, 8 Des) perlu percepatan input sebelum rapat 15 Des.",
+      metricBasis: "Audit Ketertinggalan Input PIC (14 Des 2026)",
     },
     {
       id: "ai-3",
       tag: "REKOMENDASI",
-      text: "Maksimalkan eksekusi Content Calendar Desember 2026: Promo HOYA VisuPro Potongan 1 Juta, B1G1 Premium Frame, dan Undian Akhir Tahun dari 1.093 sesi web try-on.",
-      metricBasis: "1.093 Sesi Web Try-On & Kampanye Desember 2026",
+      text: "Perkuat konversi 849 sesi web Try-On (47 antrean online) dan tindak lanjuti penawaran barter sponsorship (Campus Expo SMAN 2 PWT & Galaksi IV) untuk ekspansi Desember–Januari.",
+      metricBasis: "849 Sesi Web Try-On & 47 Antrean Online",
     },
   ],
 };

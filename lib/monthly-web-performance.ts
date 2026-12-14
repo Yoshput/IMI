@@ -33,27 +33,30 @@ export function getMonthlyWebPerformanceData(
   weekKey: WeekFilterKey = "w4_monthly",
   cfOverride?: RealCloudflareMetrics | null
 ): MonthlyWebPerformanceData {
-  const [yearStr, monthStr] = (monthKey || "2026-11").split("-");
+  const [yearStr, monthStr] = (monthKey || "2026-12").split("-");
   const year = parseInt(yearStr, 10) || 2026;
-  const month = parseInt(monthStr, 10) || 11;
+  const month = parseInt(monthStr, 10) || 12;
 
   // Tentukan jumlah hari dalam bulan tersebut
   const daysInMonth = new Date(year, month, 0).getDate();
   const isNovember = month === 11 && year === 2026;
+  const isDecember = month === 12 && year === 2026;
 
   const cf = cfOverride || latestCloudflareSnapshot;
 
-  // Real Cloudflare R2 values for active production telemetry (1.093 sessions, 40 shared photos, 27 bookings)
-  let totalSessions = cf ? cf.totalSessions : isNovember ? 1093 : 7620;
-  let uniqueUsers = cf ? cf.uniqueVisitors : isNovember ? Math.round(1093 * 0.78) : 6180;
-  let sharedPhotos = cf ? cf.photosShared : isNovember ? 40 : 1248;
-  let conversionRate = cf ? cf.conversionToQueueRate : isNovember ? 2.5 : 28.4;
+  // Real Cloudflare R2 values for active production telemetry
+  // Dec 2026: 849 sessions, 20 shared photos, 47 bookings (PWT 40, PBG 5, CLP 2, WNS 0)
+  // Nov 2026: 1.093 sessions, 40 shared photos, 27 bookings (PWT 23, CLP 3, PBG 1, WNS 0)
+  let totalSessions = cf ? cf.totalSessions : isDecember ? 849 : isNovember ? 1093 : 849;
+  let uniqueUsers = cf ? cf.uniqueVisitors : isDecember ? Math.round(849 * 0.78) : isNovember ? Math.round(1093 * 0.78) : Math.round(849 * 0.78);
+  let sharedPhotos = cf ? cf.photosShared : isDecember ? 20 : isNovember ? 40 : 20;
+  let conversionRate = cf ? cf.conversionToQueueRate : isDecember ? 4.7 : isNovember ? 2.5 : 4.7;
 
-  let totalRegistered = cf ? cf.antrianBookings : isNovember ? 27 : 1218;
-  let pwtQueue = cf ? cf.branches.purwokerto : isNovember ? 23 : 560;
-  let clpQueue = cf ? cf.branches.cilacap : isNovember ? 3 : 275;
-  let pbgQueue = cf ? cf.branches.purbalingga : isNovember ? 1 : 215;
-  let wnsQueue = cf ? cf.branches.wonosobo : isNovember ? 0 : 168;
+  let totalRegistered = cf ? cf.antrianBookings : isDecember ? 47 : isNovember ? 27 : 47;
+  let pwtQueue = cf ? cf.branches.purwokerto : isDecember ? 40 : isNovember ? 23 : 40;
+  let clpQueue = cf ? cf.branches.cilacap : isDecember ? 2 : isNovember ? 3 : 2;
+  let pbgQueue = cf ? cf.branches.purbalingga : isDecember ? 5 : isNovember ? 1 : 5;
+  let wnsQueue = cf ? cf.branches.wonosobo : isDecember ? 0 : isNovember ? 0 : 0;
 
   let totalClicks = 1710;
   let totalImpressions = 25224;

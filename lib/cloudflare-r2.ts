@@ -347,20 +347,34 @@ export async function countR2Sessions(month = "2026-11"): Promise<number> {
 }
 
 // In-memory cache for fast dashboard loading
-let cachedMetrics: RealCloudflareMetrics | null = null;
-let lastCacheTime = 0;
+let cachedMetrics: Record<string, { data: RealCloudflareMetrics; timestamp: number }> = {};
 const CACHE_TTL_MS = 30000; // 30 seconds cache
+
+export function getCurrentWibMonth(): string {
+  try {
+    return new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Jakarta",
+      year: "numeric",
+      month: "2-digit",
+    })
+      .format(new Date())
+      .slice(0, 7);
+  } catch {
+    return "2026-12";
+  }
+}
 
 /**
  * Get aggregated 100% REAL metrics from Cloudflare R2
  */
 export async function getRealCloudflareMetrics(
-  month = "2026-11",
+  month = getCurrentWibMonth(),
   forceRefresh = false
 ): Promise<RealCloudflareMetrics> {
   const now = Date.now();
-  if (!forceRefresh && cachedMetrics && now - lastCacheTime < CACHE_TTL_MS) {
-    return cachedMetrics;
+  const cached = cachedMetrics[month];
+  if (!forceRefresh && cached && now - cached.timestamp < CACHE_TTL_MS) {
+    return cached.data;
   }
 
   const [summary, bookings, photosTotal, sessionFilesCount] = await Promise.all([
@@ -400,12 +414,11 @@ export async function getRealCloudflareMetrics(
   const totalBookings =
     activeBookings.length > 0
       ? activeBookings.length
-      : summary?.antrianBookings || 7;
+      : summary?.antrianBookings || 0;
 
   const totalSessions = Math.max(
     summary?.totalSessions || 0,
-    sessionFilesCount || 0,
-    1093 // Confirmed active in R2 tryon/2026-11/summary.json (updated 30 Nov 2026)
+    sessionFilesCount || 0
   );
 
   const uniqueVisitors = summary?.uniqueVisitors || Math.round(totalSessions * 0.78);
@@ -509,8 +522,6 @@ export async function getRealCloudflareMetrics(
     lastSyncedAt: `${dateStr}, ${timeStr} WIB`,
     status: summary?.status || "LIVE_TELEMETRY_CONNECTED",
   };
-
-  cachedMetrics = result;
-  lastCacheTime = now;
+  cachedMetrics[month] = { data: result, timestamp: now };
   return result;
 }
