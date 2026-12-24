@@ -102,8 +102,8 @@ assertEqual(resolvedUnknown.id, 'cycle-17', 'resolveActiveCycle("cycle-999") saf
 console.log('\n--- TEST GROUP 2: Canonical URL & WIB Date Formatters ---');
 assertEqual(
   PRODUCTION_BASE_URL,
-  'https://iseeyou-marketing-intelligence.vercel.app',
-  'Canonical production URL must point to iseeyou-marketing-intelligence.vercel.app'
+  'https://radar.optikiseeyou.com',
+  'Canonical production URL must point to radar.optikiseeyou.com'
 );
 
 const wibToday = getWibToday();

@@ -14,7 +14,7 @@ import {
   Star,
   CheckCircle2,
   Clock,
-  Sparkles,
+  Compass,
   Info,
 } from "lucide-react";
 import { SponsorLead } from "@/lib/sponsor-leads-data";
@@ -233,7 +233,7 @@ export const B2BEvidenceModal: React.FC<Props> = ({ lead, onClose }) => {
           {/* Sinergi & Usulan Kemitraan */}
           <div className="p-3.5 rounded-xl bg-brand/5 border border-brand/20 space-y-2">
             <span className="text-[10px] font-bold uppercase tracking-wider text-brand block flex items-center gap-1">
-              <Sparkles className="w-3 h-3" /> Usulan Sinergi B2B (AI Proposal — Belum Ada Kesepakatan)
+              <Compass className="w-3 h-3" /> Usulan Sinergi B2B (AI Proposal — Belum Ada Kesepakatan)
             </span>
             <p className="text-foreground leading-relaxed text-xs">
               {lead.collaborationAngle}

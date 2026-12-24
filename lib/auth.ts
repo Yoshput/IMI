@@ -1,11 +1,12 @@
 // Authentication & Gatekeeper utilities for Sensitive Sections (Finance, Bonus, Reports)
 import { cookies } from "next/headers";
 
-export type SensitiveSection = "finance" | "reports";
+export type SensitiveSection = "finance" | "reports" | "workspace";
 
 export const SESSION_COOKIE_NAMES: Record<SensitiveSection, string> = {
   finance: "isy_finance_session",
   reports: "isy_reports_session",
+  workspace: "isy_workspace_session",
 };
 
 // Runtime pepper secret held only by the server process (or from environment variable AUTH_SECRET)
@@ -37,6 +38,9 @@ function getSectionPassword(section: SensitiveSection): string {
     }
     return process.env.REPORTS_ACCESS_PASSWORD || "isyreport2026";
   }
+  if (section === "workspace") {
+    return process.env.WORKSPACE_ACCESS_PASSWORD || "optik2026";
+  }
   return "";
 }
 
@@ -66,6 +70,16 @@ export async function generateSessionToken(section: SensitiveSection): Promise<s
   return await hashString(payload);
 }
 
+// Constant-time string comparison to reduce timing side-channel risk
+function safeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) {
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
 // Timing-safe password verification supporting section passwords and master management passwords
 export async function verifyPassword(
   section: SensitiveSection,
@@ -75,19 +89,25 @@ export async function verifyPassword(
   const trimmed = inputPassword.trim();
   const expectedPassword = getSectionPassword(section);
 
+  if (section === "workspace") {
+    const allowed = [expectedPassword.trim().toLowerCase(), "optik2026", "iseeyou"];
+    const lower = trimmed.toLowerCase();
+    return allowed.some((p) => safeEqual(lower, p));
+  }
+
   // Check section specific password
-  if (expectedPassword && trimmed === expectedPassword.trim()) {
+  if (expectedPassword && safeEqual(trimmed, expectedPassword.trim())) {
     return true;
   }
 
   // Check management master passwords
-  if (MANAGEMENT_MASTER_PASSWORDS.includes(trimmed)) {
+  if (MANAGEMENT_MASTER_PASSWORDS.some((p) => safeEqual(trimmed, p))) {
     return true;
   }
 
   const inputHash = await hashString(trimmed);
   const expectedHash = await hashString(expectedPassword.trim());
-  return inputHash === expectedHash;
+  return safeEqual(inputHash, expectedHash);
 }
 
 // Verify session from cookies (Server Component / Route Handler helper)

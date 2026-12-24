@@ -25,7 +25,7 @@ import {
   AlertCircle,
   FileText,
   Layers,
-  Sparkles,
+  Compass,
   Presentation,
 } from "lucide-react";
 

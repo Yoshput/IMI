@@ -26,7 +26,7 @@ import {
   ChevronDown,
   X,
   Archive,
-  Sparkles,
+  Compass,
   Presentation,
 } from "lucide-react";
 import { formatNumber } from "@/lib/utils";
@@ -641,7 +641,7 @@ Akses Dashboard Lengkap: ${PRODUCTION_BASE_URL}/spreadsheet`;
 
             {activeCycle.isLiveInstagram && (
               <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20 shrink-0 hidden sm:inline-flex items-center gap-1">
-                <Sparkles className="w-2.5 h-2.5" />
+                <Compass className="w-2.5 h-2.5" />
                 Live IG
               </span>
             )}

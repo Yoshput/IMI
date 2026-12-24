@@ -9,7 +9,7 @@ import {
   Phone,
   Mail,
   ExternalLink,
-  Sparkles,
+  Compass,
   Package,
   Calendar,
   Clock,

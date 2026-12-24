@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import {
-  Sparkles,
+  Compass,
   Award,
   TrendingUp,
   Camera,

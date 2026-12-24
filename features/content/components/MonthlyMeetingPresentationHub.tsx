@@ -8,7 +8,7 @@ import {
   RotateCcw,
   UserCheck,
   Calendar,
-  Sparkles,
+  Compass,
   CheckCircle2,
   AlertTriangle,
   FileText,
@@ -820,7 +820,7 @@ _Disusun otomatis melalui I See You Marketing Intelligence Hub (Cut-off 30 Nov 2
           {/* Strategic Planning Desember */}
           <div className="p-5 rounded-2xl bg-surface border border-border shadow-xs space-y-3">
             <h3 className="text-xs font-bold text-brand uppercase tracking-wider flex items-center gap-1.5">
-              <Sparkles className="w-4 h-4 text-brand" />
+              <Compass className="w-4 h-4 text-brand" />
               <span>Planning Strategis Desember 2026</span>
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">

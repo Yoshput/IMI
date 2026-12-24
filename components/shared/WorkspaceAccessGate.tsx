@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { ShieldCheck, Lock, ArrowRight, Eye, EyeOff, CheckCircle2 } from 'lucide-react';
+import { ShieldCheck, Lock, ArrowRight, Eye, EyeOff } from 'lucide-react';
 
 interface WorkspaceAccessGateProps {
   children: React.ReactNode;
@@ -14,43 +14,82 @@ export function WorkspaceAccessGate({ children }: WorkspaceAccessGateProps) {
   const [selectedRole, setSelectedRole] = useState('Marketing Lead / PIC Cabang');
   const [rememberDevice, setRememberDevice] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   useEffect(() => {
-    try {
-      const isAuth = localStorage.getItem('isy_workspace_auth');
-      const branchPref = localStorage.getItem('isy_active_branch');
-      // If user unlocked previously or selected branch via landing page entry button
-      if (isAuth === 'true' || branchPref) {
-        setIsAuthenticated(true);
-      } else {
-        setIsAuthenticated(false);
+    let active = true;
+    const checkAccess = async () => {
+      try {
+        // Check server-side HttpOnly session cookie first
+        const res = await fetch('/api/auth-guard?section=workspace');
+        if (res.ok) {
+          const data = await res.json();
+          if (data?.unlocked) {
+            if (active) setIsAuthenticated(true);
+            return;
+          }
+        }
+      } catch {
+        // ignore network hiccup, fall back to saved flag
       }
-    } catch {
-      setIsAuthenticated(true); // Fallback for environments without localStorage
-    }
+
+      try {
+        const isAuth = localStorage.getItem('isy_workspace_auth');
+        const branchPref = localStorage.getItem('isy_active_branch');
+        if (active) {
+          setIsAuthenticated(isAuth === 'true' || Boolean(branchPref));
+        }
+      } catch {
+        if (active) setIsAuthenticated(false);
+      }
+    };
+
+    checkAccess();
+    return () => {
+      active = false;
+    };
   }, []);
 
-  const handleUnlock = (e: React.FormEvent) => {
+  const handleUnlock = async (e: React.FormEvent) => {
     e.preventDefault();
-    // Valid passcodes: 'optik2026', 'iseeyou', 'admin', or role confirmation
-    const trimmed = passcode.trim().toLowerCase();
-    if (trimmed === 'optik2026' || trimmed === 'iseeyou' || trimmed === 'admin' || trimmed === '') {
-      if (rememberDevice) {
-        try {
-          localStorage.setItem('isy_workspace_auth', 'true');
-          localStorage.setItem('isy_workspace_role', selectedRole);
-        } catch {
-          // ignore
+    setErrorMsg(null);
+    const trimmed = passcode.trim();
+
+    if (!trimmed) {
+      setErrorMsg('Silakan masukkan kata sandi akses workspace.');
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const res = await fetch('/api/auth-guard', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ section: 'workspace', password: trimmed }),
+      });
+      const data = await res.json();
+
+      if (res.ok && data?.success) {
+        if (rememberDevice) {
+          try {
+            localStorage.setItem('isy_workspace_auth', 'true');
+            localStorage.setItem('isy_workspace_role', selectedRole);
+          } catch {
+            // ignore
+          }
         }
+        setIsAuthenticated(true);
+      } else {
+        setErrorMsg(data?.error || 'Kata sandi internal salah. Silakan coba lagi.');
       }
-      setIsAuthenticated(true);
-    } else {
-      setErrorMsg('Kata sandi internal salah. Gunakan sandi internal optik2026 atau konfirmasi peran Anda.');
+    } catch {
+      setErrorMsg('Gagal menghubungi server autentikasi. Periksa koneksi Anda.');
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
-  // While checking localStorage
   if (isAuthenticated === null) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#F8F5ED]">
@@ -62,12 +101,10 @@ export function WorkspaceAccessGate({ children }: WorkspaceAccessGateProps) {
     );
   }
 
-  // If already authenticated
   if (isAuthenticated) {
     return <>{children}</>;
   }
 
-  // Access Gate Modal Screen
   return (
     <div className="min-h-screen bg-[#F8F5ED] flex items-center justify-center p-4">
       <div className="w-full max-w-md bg-white rounded-3xl p-6 sm:p-8 border border-[#124734]/15 shadow-xl text-[#183C30]">
@@ -84,7 +121,7 @@ export function WorkspaceAccessGate({ children }: WorkspaceAccessGateProps) {
           </div>
           <h2 className="text-xl font-bold tracking-tight">Verifikasi Tim Workspace</h2>
           <p className="mt-1.5 text-xs text-[#5C6B64] leading-relaxed">
-            Sistem memuat data internal kas 6 PIC cabang, riset 27 kompetitor Barlingmascakeb, dan
+            Sistem memuat data internal 6 PIC cabang, riset 27 kompetitor Barlingmascakeb, dan
             4.106 rekap aftersales lensa.
           </p>
         </div>
@@ -109,7 +146,7 @@ export function WorkspaceAccessGate({ children }: WorkspaceAccessGateProps) {
           <div>
             <div className="flex justify-between items-center mb-1">
               <label className="text-xs font-bold text-[#183C30]">
-                Passcode Akses (Opsional / Default: optik2026):
+                Passcode Akses Internal:
               </label>
             </div>
             <div className="relative">
@@ -120,13 +157,15 @@ export function WorkspaceAccessGate({ children }: WorkspaceAccessGateProps) {
                   setPasscode(e.target.value);
                   setErrorMsg(null);
                 }}
-                placeholder="Masukkan passcode atau langsung klik Buka"
+                placeholder="Masukkan passcode internal tim"
+                autoComplete="current-password"
                 className="w-full p-2.5 pr-10 rounded-xl border border-[#124734]/20 bg-[#F8F5ED] text-xs font-medium text-[#183C30] placeholder-[#5C6B64] focus:outline-none focus:ring-2 focus:ring-[#124734]"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
                 className="absolute right-3 top-2.5 text-[#5C6B64] hover:text-[#183C30]"
+                aria-label={showPassword ? 'Sembunyikan sandi' : 'Lihat sandi'}
               >
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
@@ -148,10 +187,11 @@ export function WorkspaceAccessGate({ children }: WorkspaceAccessGateProps) {
 
           <button
             type="submit"
-            className="w-full py-3 px-4 rounded-full bg-[#124734] hover:bg-[#0E3829] text-white font-bold text-xs shadow-md transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+            disabled={isSubmitting}
+            className="w-full py-3 px-4 rounded-full bg-[#124734] hover:bg-[#0E3829] disabled:opacity-60 text-white font-bold text-xs shadow-md transition-all flex items-center justify-center gap-1.5 cursor-pointer"
           >
             <ShieldCheck className="w-4 h-4" />
-            <span>Buka Akses Workspace</span>
+            <span>{isSubmitting ? 'Memverifikasi...' : 'Buka Akses Workspace'}</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
         </form>

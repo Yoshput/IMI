@@ -15,7 +15,7 @@ import {
   Building2,
   Download,
   Printer,
-  Sparkles,
+  Compass,
 } from "lucide-react";
 
 interface VenueCompareViewProps {
@@ -189,7 +189,7 @@ export const VenueCompareView: React.FC<VenueCompareViewProps> = ({ initialVenue
                           </span>
                           {isWinner && (
                             <span className="inline-flex items-center gap-1 text-[10px] font-bold text-brand bg-brand-light dark:bg-brand/30 px-2 py-0.5 rounded-full shrink-0">
-                              <Sparkles className="w-3 h-3" /> Rekomendasi
+                              <Compass className="w-3 h-3" /> Rekomendasi
                             </span>
                           )}
                         </div>

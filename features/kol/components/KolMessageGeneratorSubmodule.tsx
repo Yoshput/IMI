@@ -8,7 +8,7 @@ import {
   Check,
   ExternalLink,
   SlidersHorizontal,
-  Sparkles,
+  Compass,
   Instagram,
   Phone,
   Package,
@@ -149,7 +149,7 @@ export const KolMessageGeneratorSubmodule: React.FC<KolMessageGeneratorSubmodule
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-bold">
-              <Sparkles className="w-5 h-5" />
+              <Compass className="w-5 h-5" />
             </div>
             <div>
               <h3 className="text-sm font-black text-foreground">

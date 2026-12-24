@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Printer, X, Download, Sparkles, Package, Eye, Users, CheckCircle2 } from "lucide-react";
+import { Printer, X, Download, Compass, Package, Eye, Users, CheckCircle2 } from "lucide-react";
 import { Creator, Campaign } from "../types";
 import { PIPELINE_STAGES } from "../constants";
 

@@ -93,7 +93,7 @@ export function buildBrandPitchWhatsAppMessage(params: {
     `Paket rekomendasi untuk ${brand}: *Paket ${params.recommendedPackage}*`,
     ``,
     `Proposal Resmi & Rincian Fasilitas Lengkap dapat diakses melalui:`,
-    `https://iseeyou-marketing-intelligence.vercel.app/proposal-sponsor`,
+    `https://radar.optikiseeyou.com/proposal-sponsor`,
     ``,
     `Besar harapan kami untuk dapat menjadwalkan diskusi singkat via WhatsApp guna membahas bentuk sinergi yang paling optimal.`,
     ``,

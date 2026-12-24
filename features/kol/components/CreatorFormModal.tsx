@@ -9,7 +9,7 @@ import {
   MapPin,
   Phone,
   Mail,
-  Sparkles,
+  Compass,
   Package,
   Calendar,
   Save,
@@ -705,7 +705,7 @@ export const CreatorFormModal: React.FC<CreatorFormModalProps> = ({
               <div className="p-4 bg-emerald-500/10 border border-emerald-500/20 rounded-xl">
                 <div className="flex items-center justify-between mb-2">
                   <div className="flex items-center gap-2 text-emerald-800 dark:text-emerald-300 font-semibold text-sm">
-                    <Sparkles className="w-4 h-4" />
+                    <Compass className="w-4 h-4" />
                     <span>Strategi Seleksi & Kategori Prioritas</span>
                   </div>
                   <div className="text-right">

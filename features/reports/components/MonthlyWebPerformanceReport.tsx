@@ -8,7 +8,7 @@ import {
   TrendingUp,
   Download,
   Calendar,
-  Sparkles,
+  Compass,
   FileText,
   Presentation,
   CheckCircle2,

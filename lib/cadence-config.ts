@@ -45,7 +45,7 @@ export interface PicDefinition {
 }
 
 export const TIMEZONE_WIB = "Asia/Jakarta";
-export const PRODUCTION_BASE_URL = "https://iseeyou-marketing-intelligence.vercel.app";
+export const PRODUCTION_BASE_URL = "https://radar.optikiseeyou.com";
 
 export const PIC_DEFINITIONS: PicDefinition[] = [
   {

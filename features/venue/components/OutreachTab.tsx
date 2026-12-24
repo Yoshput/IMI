@@ -21,7 +21,7 @@ import {
   Mail,
   Phone,
   MessageSquare,
-  Sparkles,
+  Compass,
   AlertCircle,
   HelpCircle,
 } from 'lucide-react';
@@ -469,7 +469,7 @@ export const OutreachTab: React.FC<OutreachTabProps> = ({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h2 className="heading-section text-foreground flex items-center gap-2">
-              <Sparkles className="w-5 h-5 text-brand" />
+              <Compass className="w-5 h-5 text-brand" />
               Pustaka Template Komunikasi
               <span className="text-xs px-2.5 py-0.5 rounded-full font-medium bg-surface-subtle text-foreground-secondary border border-border">
                 {templates.length} Template

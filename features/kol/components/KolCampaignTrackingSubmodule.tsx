@@ -14,7 +14,7 @@ import {
   Users,
   ExternalLink,
   ChevronRight,
-  Sparkles,
+  Compass,
   BarChart2,
 } from "lucide-react";
 import { Campaign, Creator } from "../types";

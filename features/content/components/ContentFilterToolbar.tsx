@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Calendar, Clock, Filter, Building2, Sparkles } from "lucide-react";
+import { Calendar, Clock, Filter, Building2, Compass } from "lucide-react";
 import { ContentPeriod } from "@/lib/real-content-items";
 import { normalizeBranchId } from "@/lib/branch-accounts";
 
@@ -94,7 +94,7 @@ export const ContentFilterToolbar: React.FC<ContentFilterToolbarProps> = ({
                 : "text-foreground-secondary hover:text-foreground"
             }`}
           >
-            <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+            <Compass className="w-3.5 h-3.5 text-amber-300" />
             <span>Semua Waktu (All-Time &amp; Pinned)</span>
           </button>
         </div>

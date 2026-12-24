@@ -12,7 +12,7 @@ import { GscClickReport } from "./GscClickReport";
 import { TikTokBranchAnalytics } from "./TikTokBranchAnalytics";
 import { MonthlyWebPerformanceReport } from "@/features/reports/components/MonthlyWebPerformanceReport";
 import { StateRenderer } from "@/components/shared/StateRenderer";
-import { PlusCircle, RefreshCw, Sparkles, Activity, ShieldCheck } from "lucide-react";
+import { PlusCircle, RefreshCw, Compass, Activity, ShieldCheck } from "lucide-react";
 import { DevStateSwitcher } from "@/components/shared/DevStateSwitcher";
 
 export const AnalyticsView: React.FC = () => {

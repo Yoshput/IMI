@@ -14,7 +14,7 @@ import {
   Trash2,
   ExternalLink,
   MessageCircle,
-  Sparkles,
+  Compass,
   MapPin,
   Instagram,
   Video,

@@ -15,7 +15,7 @@ import {
   Clock,
   BellRing,
   Send,
-  Sparkles,
+  Compass,
 } from "lucide-react";
 import { ACTIVE_MEETING_CYCLE, formatShortIndo } from "@/lib/cadence-config";
 
@@ -156,7 +156,7 @@ Jika butuh bantuan ide konsep atau review materi, silakan kabari ya, Kak. Terima
               <span>Upload: 19.00 WIB</span>
             </span>
             <span className="px-2.5 py-1 rounded-lg bg-purple-500/20 text-purple-900 dark:text-purple-200 text-xs font-bold flex items-center gap-1.5 border border-purple-500/30">
-              <Sparkles className="w-3.5 h-3.5 text-purple-600" />
+              <Compass className="w-3.5 h-3.5 text-purple-600" />
               <span>Cadence: Maks 3 Hari</span>
             </span>
           </div>
@@ -334,7 +334,7 @@ Jika butuh bantuan ide konsep atau review materi, silakan kabari ya, Kak. Terima
                     }`}
                     title="Salin template cek ritme apakah sudah 3 hari belum upload Reels"
                   >
-                    <Sparkles className="w-3 h-3 text-purple-600" />
+                    <Compass className="w-3 h-3 text-purple-600" />
                     <span>Cek Ritme 3 Hari</span>
                   </button>
 

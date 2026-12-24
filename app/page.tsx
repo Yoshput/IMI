@@ -21,13 +21,13 @@ export const metadata: Metadata = {
   ],
   authors: [{ name: "Tim Marketing Optik I See You & Lunar Eyewear" }],
   alternates: {
-    canonical: "https://iseeyou-marketing-intelligence.vercel.app",
+    canonical: "https://radar.optikiseeyou.com",
   },
   openGraph: {
     title: "I See You Marketing Intelligence | Workspace Optik I See You & Lunar Eyewear",
     description:
       "Platform marketing intelligence terpadu untuk memantau performa konten Reels & Story, sinkronisasi laporan 6 PIC, analitik 5 cabang (Purwokerto, Purbalingga, Cilacap, Wonosobo, Tegal), riset kompetitor, KOL, dan aftersales.",
-    url: "https://iseeyou-marketing-intelligence.vercel.app",
+    url: "https://radar.optikiseeyou.com",
     siteName: "I See You Marketing Intelligence",
     images: [
       {

@@ -10,7 +10,7 @@ import {
   ShieldCheck,
   UserCheck,
   AlertCircle,
-  Sparkles,
+  Compass,
 } from "lucide-react";
 import { MODEL_PRIMARY_PIC } from "@/lib/communication-templates-data";
 
@@ -51,7 +51,7 @@ export const CentralizedPicCard: React.FC = () => {
               PIC Utama Model Recruitment
             </span>
             <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-200/80">
-              <Sparkles className="w-3 h-3 text-amber-300" />
+              <Compass className="w-3 h-3 text-amber-300" />
               Satu Pintu Koordinasi Talent
             </span>
           </div>

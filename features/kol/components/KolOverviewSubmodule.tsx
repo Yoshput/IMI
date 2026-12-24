@@ -10,7 +10,7 @@ import {
   Package,
   Video,
   Award,
-  Sparkles,
+  Compass,
   TrendingUp,
   AlertCircle,
   ArrowRight,
@@ -281,7 +281,7 @@ export const KolOverviewSubmodule: React.FC<KolOverviewSubmoduleProps> = ({
         <div className="p-5 rounded-2xl bg-surface border border-border shadow-subtle space-y-3">
           <div className="flex items-center justify-between">
             <h4 className="text-xs font-bold text-foreground flex items-center gap-1.5">
-              <Sparkles className="w-4 h-4 text-amber-500" />
+              <Compass className="w-4 h-4 text-amber-500" />
               <span>Prioritas Seleksi Kreator</span>
             </h4>
             <span className="text-[10px] px-2 py-0.5 rounded-full font-bold bg-surface-secondary text-foreground-secondary">

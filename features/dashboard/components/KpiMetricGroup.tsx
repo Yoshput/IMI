@@ -9,6 +9,8 @@ interface KpiMetricGroupProps {
   metrics: MetricRecord[];
   cycleTitle?: string;
   comparisonTitle?: string;
+  targetQuota?: number;
+  totalPublished?: number;
 }
 
 function DeltaPill({ value, label }: { value: number; label?: string }) {
@@ -42,6 +44,8 @@ export const KpiMetricGroup: React.FC<KpiMetricGroupProps> = ({
   metrics,
   cycleTitle = `Metrik Kunci & Provenance · ${ACTIVE_MEETING_CYCLE.shortLabel.replace(/–|—/g, "-")}`,
   comparisonTitle = `Komparasi vs Siklus ${ACTIVE_MEETING_CYCLE.cycleNumber - 1} · Cutoff ${ACTIVE_MEETING_CYCLE.endDate}`,
+  targetQuota = 14,
+  totalPublished,
 }) => {
   // Find key metrics
   const reachMetric = metrics.find((m) => m.key === "weekly_reach") || metrics[1];
@@ -86,9 +90,19 @@ export const KpiMetricGroup: React.FC<KpiMetricGroupProps> = ({
                 </span>
               </div>
             </div>
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60 text-xs font-bold whitespace-nowrap shrink-0">
+            <div
+              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-xs font-bold whitespace-nowrap shrink-0 ${
+                (totalPublished ?? reachMetric.value) >= targetQuota
+                  ? "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60"
+                  : "bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800/60"
+              }`}
+            >
               <TrendingUp className="w-3.5 h-3.5 shrink-0" />
-              <span>Target 14 Terpenuhi</span>
+              <span>
+                {(totalPublished ?? reachMetric.value) >= targetQuota
+                  ? `Target ${targetQuota} Terpenuhi`
+                  : `Progress ${totalPublished ?? reachMetric.value}/${targetQuota}`}
+              </span>
             </div>
           </div>
 

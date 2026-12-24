@@ -12,7 +12,7 @@ import {
   ChevronDown,
   ChevronUp,
   Sliders,
-  Sparkles,
+  Compass,
   Info,
 } from "lucide-react";
 import {
@@ -159,7 +159,7 @@ export const TemplateCard: React.FC<TemplateCardProps> = ({ template }) => {
               <span>{activeText.split("\n").length} baris pesan · Siap kirim</span>
               {isModelTemplate && (
                 <span className="text-purple-700 dark:text-purple-300 font-medium flex items-center gap-1">
-                  <Sparkles className="w-3 h-3" /> Mengarahkan ke PIC Yossika
+                  <Compass className="w-3 h-3" /> Mengarahkan ke PIC Yossika
                 </span>
               )}
             </div>

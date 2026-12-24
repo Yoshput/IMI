@@ -9,7 +9,7 @@ import {
   ExternalLink,
   Phone,
   Building2,
-  Sparkles,
+  Compass,
   Search,
   Filter,
   CheckCircle2,

@@ -25,7 +25,7 @@ import {
   Building2,
   Layers,
   MessageSquare,
-  Sparkles,
+  Compass,
   HelpCircle,
 } from "lucide-react";
 import { ThemeToggle } from "@/components/shared/ThemeToggle";
@@ -66,7 +66,7 @@ const NAV_CATEGORIES: NavCategory[] = [
     items: [
       { label: "Social Blade", href: "/social-blade", icon: TrendingUp },
       { label: "Konten", href: "/content", icon: Video },
-      { label: "Rapat 1 Des & Calendar", href: "/content?tab=meeting", icon: Sparkles, badge: "20 Mnt" },
+      { label: "Rapat 1 Des & Calendar", href: "/content?tab=meeting", icon: Compass, badge: "20 Mnt" },
     ],
   },
   {

@@ -10,7 +10,7 @@ import {
   Handshake,
   Camera,
   Layers,
-  Sparkles,
+  Compass,
   ShieldCheck,
   Send,
   HelpCircle,

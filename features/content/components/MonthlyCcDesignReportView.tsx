@@ -2,7 +2,7 @@
 
 import React, { useState, useMemo, useEffect } from "react";
 import {
-  Sparkles,
+  Compass,
   Calendar,
   User,
   Download,

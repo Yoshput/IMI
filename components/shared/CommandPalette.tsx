@@ -23,7 +23,7 @@ import {
   ArrowRight,
   X,
   ExternalLink,
-  Sparkles,
+  Compass,
   Database,
   Wallet,
   Lock,
@@ -120,13 +120,13 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
 
   // Quick Actions
   const handleCopyPitchWA = () => {
-    const text = `Selamat pagi/siang Rekan Brand Partner,\n\nSalam hormat dari Tim Business Development & Marketing Optik I See You & Lunar Eyewear.\n\nKami mengundang brand Anda untuk berkolaborasi dalam Creative Content Masterclass 2026 yang akan dihadiri oleh para kreator, mahasiswa, dan profesional muda di Barlingmascakeb.\n\nSkema Kemitraan Barter:\n- 10 Voucher Belanja Kacamata Rp50.000\n- 10 Voucher Kacamata Gratis (Free Frame & Lens)\n\nDetail proposal resmi dapat ditinjau melalui tautan berikut:\nhttps://iseeyou-marketing-intelligence.vercel.app/proposal-sponsor\n\nTerima kasih. Kami siap berdiskusi lebih lanjut via WhatsApp ini.`;
+    const text = `Selamat pagi/siang Rekan Brand Partner,\n\nSalam hormat dari Tim Business Development & Marketing Optik I See You & Lunar Eyewear.\n\nKami mengundang brand Anda untuk berkolaborasi dalam Creative Content Masterclass 2026 yang akan dihadiri oleh para kreator, mahasiswa, dan profesional muda di Barlingmascakeb.\n\nSkema Kemitraan Barter:\n- 10 Voucher Belanja Kacamata Rp50.000\n- 10 Voucher Kacamata Gratis (Free Frame & Lens)\n\nDetail proposal resmi dapat ditinjau melalui tautan berikut:\nhttps://radar.optikiseeyou.com/proposal-sponsor\n\nTerima kasih. Kami siap berdiskusi lebih lanjut via WhatsApp ini.`;
     navigator.clipboard.writeText(text);
     triggerToast('Template Pitching WA B2B berhasil disalin!');
   };
 
   const handleCopyDirectorReport = () => {
-    const text = `LAPORAN EVALUASI MINGGUAN DIREKSI - OPTIK I SEE YOU & LUNAR EYEWEAR\nPeriode: ${ACTIVE_MEETING_CYCLE.label}\n\n1. KONTEN & REACH:\n- Total 40 Konten Reels Terdata\n- 18 Reels Purwokerto, 7 Purbalingga, 6 Cilacap, 5 Wonosobo, 4 Tegal\n- Total Audience: 244.587 Followers (+1.482 minggu ini)\n\n2. REKAP PIC 5 CABANG:\n- Kepatuhan Laporan: 92% (5/6 PIC On-Schedule)\n\n3. AFTERSALES CRM:\n- Total 4.106 Pasang Kacamata Terdata\n- Bluray: 2.393 | Photocromic: 949 | Bluecromic: 764\n\n4. SPONSORSHIP B2B:\n- 11 Brand Leads Terhubung (Baby Glows, Navagreen, Inul Vizta, dll.)\n\nDashboard: https://iseeyou-marketing-intelligence.vercel.app/dashboard`;
+    const text = `LAPORAN EVALUASI MINGGUAN DIREKSI - OPTIK I SEE YOU & LUNAR EYEWEAR\nPeriode: ${ACTIVE_MEETING_CYCLE.label}\n\n1. KONTEN & REACH:\n- Total 40 Konten Reels Terdata\n- 18 Reels Purwokerto, 7 Purbalingga, 6 Cilacap, 5 Wonosobo, 4 Tegal\n- Total Audience: 244.587 Followers (+1.482 minggu ini)\n\n2. REKAP PIC 5 CABANG:\n- Kepatuhan Laporan: 92% (5/6 PIC On-Schedule)\n\n3. AFTERSALES CRM:\n- Total 4.106 Pasang Kacamata Terdata\n- Bluray: 2.393 | Photocromic: 949 | Bluecromic: 764\n\n4. SPONSORSHIP B2B:\n- 11 Brand Leads Terhubung (Baby Glows, Navagreen, Inul Vizta, dll.)\n\nDashboard: https://radar.optikiseeyou.com/dashboard`;
     navigator.clipboard.writeText(text);
     triggerToast('Ringkasan Evaluasi Direksi berhasil disalin!');
   };

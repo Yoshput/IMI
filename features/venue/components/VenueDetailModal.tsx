@@ -32,7 +32,7 @@ import {
   Building,
   DollarSign,
   Layers,
-  Sparkles,
+  Compass,
   BarChart3,
   FileCheck,
   AlertTriangle,
@@ -888,7 +888,7 @@ export const VenueDetailModal: React.FC<VenueDetailModalProps> = ({
                   className="w-full flex items-center justify-between p-4 bg-surface text-left font-bold text-sm text-foreground border-b border-border hover:bg-surface-secondary/50 transition-colors"
                 >
                   <span className="flex items-center gap-2">
-                    <Sparkles className="w-4 h-4 text-brand" /> 6. Fasilitas Venue
+                    <Compass className="w-4 h-4 text-brand" /> 6. Fasilitas Venue
                   </span>
                   {collapsedSections['fasilitas'] ? (
                     <ChevronDown className="w-4 h-4 text-foreground-muted" />
@@ -924,7 +924,7 @@ export const VenueDetailModal: React.FC<VenueDetailModalProps> = ({
                   className="w-full flex items-center justify-between p-4 bg-surface text-left font-bold text-sm text-foreground border-b border-border hover:bg-surface-secondary/50 transition-colors"
                 >
                   <span className="flex items-center gap-2">
-                    <Sparkles className="w-4 h-4 text-brand" /> 7. Izin Branding & Aktivasi Brand
+                    <Compass className="w-4 h-4 text-brand" /> 7. Izin Branding & Aktivasi Brand
                   </span>
                   {collapsedSections['branding'] ? (
                     <ChevronDown className="w-4 h-4 text-foreground-muted" />

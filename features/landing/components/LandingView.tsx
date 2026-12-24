@@ -16,7 +16,7 @@ import {
   ArrowRight,
   ExternalLink,
   ChevronRight,
-  Sparkles,
+  Compass,
   BarChart3,
   MessageSquare,
   Gift,

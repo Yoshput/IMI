@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useRef } from 'react';
-import { Upload, Sparkles, CheckCircle, AlertCircle, Loader2, X, Image as ImageIcon } from 'lucide-react';
+import { Upload, Compass, CheckCircle, AlertCircle, Loader2, X, Image as ImageIcon } from 'lucide-react';
 import { compressImageToWebP, formatByteSize, CompressionResult } from '@/lib/image-compression';
 import { VenueAsset } from '@/lib/venue-types';
 
@@ -145,7 +145,7 @@ export const VenuePhotoUploader: React.FC<VenuePhotoUploaderProps> = ({
       <div className="flex items-center justify-between border-b border-border/70 pb-2">
         <div className="flex items-center gap-2">
           <div className="p-1.5 rounded-lg bg-brand/10 text-brand">
-            <Sparkles className="w-4 h-4" />
+            <Compass className="w-4 h-4" />
           </div>
           <div>
             <h4 className="text-xs font-bold text-foreground">Unggah &amp; Kompres Foto Venue</h4>

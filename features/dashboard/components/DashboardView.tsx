@@ -10,449 +10,233 @@ import { AntrianTrackingCard } from "./AntrianTrackingCard";
 import { WebPhotoboothAndQueueResume } from "./WebPhotoboothAndQueueResume";
 import { GscClickReport } from "@/features/analytics/components/GscClickReport";
 import { ACTUAL_HEADLINE_METRICS, ACTUAL_PRIORITY_ISSUES } from "@/lib/actual-marketing-data";
+import realSheetsData from "@/lib/real-sheets-data.json";
 import { StateRenderer } from "@/components/shared/StateRenderer";
 import { PicSubmissionBanner } from "@/features/sheets/components/PicSubmissionBanner";
 import { DevStateSwitcher } from "@/components/shared/DevStateSwitcher";
 import { useBranch } from "@/context/BranchContext";
+import { ACTIVE_MEETING_CYCLE } from "@/lib/cadence-config";
+
+interface BranchSpec {
+  key: "PWT" | "PBG" | "CLP" | "WNS" | "TGL";
+  sheetKey: string;
+  title: string;
+  picLabel: string;
+  igHandle: string;
+  targetQuota: number;
+}
+
+const BRANCH_SPECS: Record<string, BranchSpec> = {
+  purwokerto: {
+    key: "PWT",
+    sheetKey: "Rekap PWT",
+    title: "Optik I See You Purwokerto",
+    picLabel: "Ilya (Reels) & Nuha (Story)",
+    igHandle: "@iseeyou.glasses",
+    targetQuota: 4,
+  },
+  purbalingga: {
+    key: "PBG",
+    sheetKey: "Rekap PBG",
+    title: "Optik I See You Purbalingga",
+    picLabel: "Dinda (Reels & TikTok)",
+    igHandle: "@iseeyou.purbalingga",
+    targetQuota: 3,
+  },
+  cilacap: {
+    key: "CLP",
+    sheetKey: "Rekap CLP",
+    title: "Optik I See You Cilacap",
+    picLabel: "Intan (Reels & TikTok)",
+    igHandle: "@iseeyou.cilacap",
+    targetQuota: 2,
+  },
+  wonosobo: {
+    key: "WNS",
+    sheetKey: "Rekap WNS",
+    title: "Optik I See You Wonosobo",
+    picLabel: "Izza (Reels & TikTok)",
+    igHandle: "@iseeyou.wonosobo",
+    targetQuota: 2,
+  },
+  lunar_tegal: {
+    key: "TGL",
+    sheetKey: "Rekap TGL",
+    title: "Lunar Eyewear Tegal",
+    picLabel: "Amanda (Reels & TikTok)",
+    igHandle: "@lunareyewear.co",
+    targetQuota: 3,
+  },
+};
+
+function calcDelta(current: number, previous: number): number {
+  if (previous <= 0) return current > 0 ? 100 : 0;
+  return Math.round(((current - previous) / previous) * 1000) / 10;
+}
+
+function aggregateReelsForPeriod(reels: any[], sheetKey: string, start: string, end: string) {
+  let count = 0;
+  let views = 0;
+  let likes = 0;
+  let evaluated = 0;
+  for (const r of reels || []) {
+    if (r?.sheetKey !== sheetKey) continue;
+    const ud = String(r.uploadDate || r.date || "").slice(0, 10);
+    if (ud >= start && ud <= end) {
+      count += 1;
+      views += Number(r.viewers) || 0;
+      likes += Number(r.likes) || 0;
+      if (r.isEvaluated) evaluated += 1;
+    }
+  }
+  return { count, views, likes, evaluated };
+}
 
 export const DashboardView: React.FC = () => {
   const [viewState, setViewState] = useState<"success" | "loading" | "empty" | "error">("success");
-  const { selectedBranchId, selectedBranchMeta } = useBranch();
+  const { selectedBranchId } = useBranch();
 
   const branchDashboardData = useMemo(() => {
-    switch (selectedBranchId) {
-      case "purwokerto":
-        return {
-          branchTitle: "Optik I See You Purwokerto (Pusat & Lab)",
-          contextSubtitle: "Optik I See You Purwokerto (Pusat & Lab) · PIC: Ilya (Reels) & Nuha (Story)",
-          totalPublished: 6,
-          targetQuota: 4,
-          achieved: true,
-          growthText: "Target Kuota 150.0% Terpenuhi (6/4 Konten Reels)",
-          metrics: [
-            {
-              id: "m-followers-pwt",
-              key: "followers",
-              label: "Followers IG Purwokerto Pusat",
-              value: 224624,
-              unit: "akun IG",
-              previousValue: 224400,
-              deltaPercent: 0.1,
-              date: "2026-11-23",
-              source: "sheets_sync" as const,
-              sourceLabel: "Rekap Harian Sheets PWT (23 Nov 2026)",
-              isDemo: false,
-              notes: "Akun pusat @iseeyou.glasses (224.624 IG + 86.400 TikTok = 311.024 audiens)",
-            },
-            {
-              id: "m-reach-pwt",
-              key: "weekly_reach",
-              label: "Produksi Reels PWT (Ilya)",
-              value: 6,
-              unit: "video reels",
-              previousValue: 4,
-              deltaPercent: 50.0,
-              date: "2026-11-23",
-              source: "sheets_sync" as const,
-              sourceLabel: "Rekap Harian Sheets PWT (17–23 Nov 2026)",
-              isDemo: false,
-              notes: "6 video Reels terbit di Siklus 14. Target 4 video/minggu terpenuhi 150%.",
-            },
-            {
-              id: "m-story-production-pwt",
-              key: "story_production",
-              label: "Produksi Story PWT (Nuha)",
-              value: 7,
-              unit: "story IG",
-              previousValue: 14,
-              deltaPercent: -50.0,
-              date: "2026-11-23",
-              source: "sheets_sync" as const,
-              sourceLabel: "Rekap Story PWT (17–23 Nov 2026)",
-              isDemo: false,
-              notes: "7 story terdata pada Siklus 14 di akun utama Purwokerto.",
-            },
-            {
-              id: "m-engagement-pwt",
-              key: "engagement",
-              label: "Pesan DM Konsultasi PWT",
-              value: 22,
-              unit: "pesan DM",
-              previousValue: 25,
-              deltaPercent: -12.0,
-              date: "2026-11-23",
-              source: "sheets_sync" as const,
-              sourceLabel: "Rekap DM Masuk Story PWT",
-              isDemo: false,
-              notes: "22 DM masuk via Story PWT konsultasi frame, cek mata & booking.",
-            },
-            {
-              id: "m-save-rate-pwt",
-              key: "save_rate",
-              label: "Pencapaian Kuota Purwokerto",
-              value: 150.0,
-              unit: "% target reels",
-              previousValue: 100,
-              deltaPercent: 50.0,
-              date: "2026-11-23",
-              source: "sheets_sync" as const,
-              sourceLabel: "Evaluasi Siklus 14 PWT",
-              isDemo: false,
-              notes: "6 dari target 4 video Reels mingguan terpenuhi.",
-            },
-          ],
-        };
+    const execRecap = (realSheetsData as any)?.executiveRecap || {};
+    const c17 = execRecap?.periods?.cycle17 || {};
+    const c16 = execRecap?.periods?.cycle16 || {};
+    const spFollowers = execRecap?.spreadsheetFollowersByBranch || {};
+    const picTracker: any[] = (realSheetsData as any)?.picTracker || [];
 
-      case "purbalingga":
-        return {
-          branchTitle: "Optik I See You Purbalingga",
-          contextSubtitle: "Optik I See You Purbalingga · PIC: Dinda (Reels & TikTok)",
-          totalPublished: 7,
-          targetQuota: 3,
-          achieved: true,
-          growthText: "Target Kuota 233.3% Terpenuhi (Surplus +4 Konten)",
-          metrics: [
-            {
-              id: "m-followers-pbg",
-              key: "followers",
-              label: "Followers IG Purbalingga",
-              value: 6301,
-              unit: "akun IG",
-              previousValue: 6280,
-              deltaPercent: 0.33,
-              date: "2026-11-23",
-              source: "sheets_sync" as const,
-              sourceLabel: "Rekap Harian Sheets PBG (23 Nov 2026)",
-              isDemo: false,
-              notes: "Akun @iseeyou.purbalingga (6.301 IG + 1.017 TikTok = 7.318 audiens)",
-            },
-            {
-              id: "m-reach-pbg",
-              key: "weekly_reach",
-              label: "Produksi Reels PBG (Dinda)",
-              value: 7,
-              unit: "video reels",
-              previousValue: 5,
-              deltaPercent: 40.0,
-              date: "2026-11-23",
-              source: "sheets_sync" as const,
-              sourceLabel: "Rekap Harian Sheets PBG (17–23 Nov 2026)",
-              isDemo: false,
-              notes: "7 video Reels terbit di Siklus 14. Surplus +4 di atas target kuota 3.",
-            },
-            {
-              id: "m-story-production-pbg",
-              key: "story_production",
-              label: "Kepatuhan Laporan PIC",
-              value: 100,
-              unit: "% rekap harian",
-              previousValue: 100,
-              deltaPercent: 0,
-              date: "2026-11-23",
-              source: "sheets_sync" as const,
-              sourceLabel: "Audit Kepatuhan Sheets PBG",
-              isDemo: false,
-              notes: "Dinda mencatat rekap harian tertib setiap hari kerja.",
-            },
-            {
-              id: "m-engagement-pbg",
-              key: "engagement",
-              label: "Interaksi Audiens Purbalingga",
-              value: 920,
-              unit: "likes & komen",
-              previousValue: 840,
-              deltaPercent: 9.5,
-              date: "2026-11-23",
-              source: "sheets_sync" as const,
-              sourceLabel: "Interaksi Konten PBG Siklus 14",
-              isDemo: false,
-              notes: "Konten POV store dan edukasi silinder meraih respons interaktif tinggi.",
-            },
-            {
-              id: "m-save-rate-pbg",
-              key: "save_rate",
-              label: "Pencapaian Kuota Purbalingga",
-              value: 233.3,
-              unit: "% target reels",
-              previousValue: 166.7,
-              deltaPercent: 66.6,
-              date: "2026-11-23",
-              source: "sheets_sync" as const,
-              sourceLabel: "Evaluasi Siklus 14 PBG",
-              isDemo: false,
-              notes: "7 dari target 3 video Reels tercapai sempurna.",
-            },
-          ],
-        };
+    const spec = BRANCH_SPECS[selectedBranchId];
 
-      case "cilacap":
-        return {
-          branchTitle: "Optik I See You Cilacap",
-          contextSubtitle: "Optik I See You Cilacap · PIC: Intan (Reels & TikTok)",
-          totalPublished: 8,
-          targetQuota: 2,
-          achieved: true,
-          growthText: "Target Kuota 400.0% Terpenuhi (8/2 Konten)",
-          metrics: [
-            {
-              id: "m-followers-clp",
-              key: "followers",
-              label: "Followers IG Cilacap",
-              value: 7402,
-              unit: "akun IG",
-              previousValue: 7380,
-              deltaPercent: 0.3,
-              date: "2026-11-23",
-              source: "sheets_sync" as const,
-              sourceLabel: "Rekap Harian Sheets CLP (23 Nov 2026)",
-              isDemo: false,
-              notes: "Akun @iseeyou.cilacap (7.402 IG + 120 TikTok = 7.522 audiens)",
-            },
-            {
-              id: "m-reach-clp",
-              key: "weekly_reach",
-              label: "Produksi Reels CLP (Intan)",
-              value: 8,
-              unit: "video reels",
-              previousValue: 6,
-              deltaPercent: 33.3,
-              date: "2026-11-23",
-              source: "sheets_sync" as const,
-              sourceLabel: "Google Sheets Rekap CLP (17–23 Nov 2026)",
-              isDemo: false,
-              notes: "Intan aktif mengunggah 8 video Reels pada Siklus 14 (17–23 Nov 2026). Rekap terbit up-to-date.",
-            },
-            {
-              id: "m-story-production-clp",
-              key: "story_production",
-              label: "Kepatuhan Laporan PIC",
-              value: 100,
-              unit: "% rekap harian",
-              previousValue: 95,
-              deltaPercent: 5.2,
-              date: "2026-11-23",
-              source: "sheets_sync" as const,
-              sourceLabel: "Audit Kepatuhan Sheets CLP",
-              isDemo: false,
-              notes: "PIC Intan konsisten menginput laporan harian per 22–23 November 2026.",
-            },
-            {
-              id: "m-engagement-clp",
-              key: "engagement",
-              label: "Interaksi Audiens Cilacap",
-              value: 1250,
-              unit: "likes & komen",
-              previousValue: 1100,
-              deltaPercent: 13.6,
-              date: "2026-11-23",
-              source: "sheets_sync" as const,
-              sourceLabel: "Interaksi Konten CLP Siklus 14",
-              isDemo: false,
-              notes: "Video edukasi minus + silinder meraih interaksi dan likes tinggi.",
-            },
-            {
-              id: "m-save-rate-clp",
-              key: "save_rate",
-              label: "Pencapaian Kuota Cilacap",
-              value: 400.0,
-              unit: "% target reels",
-              previousValue: 300.0,
-              deltaPercent: 100.0,
-              date: "2026-11-23",
-              source: "sheets_sync" as const,
-              sourceLabel: "Evaluasi Siklus 14 CLP",
-              isDemo: false,
-              notes: "8 dari target 2 video Reels tercapai (Surplus +6 konten).",
-            },
-          ],
-        };
-
-      case "wonosobo":
-        return {
-          branchTitle: "Optik I See You Wonosobo",
-          contextSubtitle: "Optik I See You Wonosobo · PIC: Izza (Reels & TikTok)",
-          totalPublished: 6,
-          targetQuota: 2,
-          achieved: true,
-          growthText: "Target Kuota 300.0% Terpenuhi (Surplus +4 Konten)",
-          metrics: [
-            {
-              id: "m-followers-wns",
-              key: "followers",
-              label: "Followers IG Wonosobo",
-              value: 1287,
-              unit: "akun IG",
-              previousValue: 1281,
-              deltaPercent: 0.47,
-              date: "2026-11-23",
-              source: "sheets_sync" as const,
-              sourceLabel: "Rekap Harian Sheets WNS (23 Nov 2026)",
-              isDemo: false,
-              notes: "Akun @iseeyou.wonosobo (1.287 IG + 542 TikTok = 1.829 audiens)",
-            },
-            {
-              id: "m-reach-wns",
-              key: "weekly_reach",
-              label: "Produksi Reels WNS (Izza)",
-              value: 6,
-              unit: "video reels",
-              previousValue: 5,
-              deltaPercent: 20.0,
-              date: "2026-11-23",
-              source: "sheets_sync" as const,
-              sourceLabel: "Rekap Harian Sheets WNS (17–23 Nov 2026)",
-              isDemo: false,
-              notes: "6 video Reels terbit di Siklus 14. Target 2 terpenuhi 300%.",
-            },
-            {
-              id: "m-story-production-wns",
-              key: "story_production",
-              label: "Kepatuhan Laporan PIC",
-              value: 100,
-              unit: "% rekap harian",
-              previousValue: 100,
-              deltaPercent: 0,
-              date: "2026-11-23",
-              source: "sheets_sync" as const,
-              sourceLabel: "Audit Kepatuhan Sheets WNS",
-              isDemo: false,
-              notes: "Izza mencatat rekap harian tertib dan tepat waktu setiap hari.",
-            },
-            {
-              id: "m-engagement-wns",
-              key: "engagement",
-              label: "Interaksi Audiens Wonosobo",
-              value: 245,
-              unit: "likes & komen",
-              previousValue: 222,
-              deltaPercent: 10.4,
-              date: "2026-11-23",
-              source: "sheets_sync" as const,
-              sourceLabel: "Interaksi Konten WNS Siklus 14",
-              isDemo: false,
-              notes: "Konten edukasi kesehatan mata dan tips kacamata direspon positif.",
-            },
-            {
-              id: "m-save-rate-wns",
-              key: "save_rate",
-              label: "Pencapaian Kuota Wonosobo",
-              value: 300.0,
-              unit: "% target reels",
-              previousValue: 250,
-              deltaPercent: 50.0,
-              date: "2026-11-23",
-              source: "sheets_sync" as const,
-              sourceLabel: "Evaluasi Siklus 14 WNS",
-              isDemo: false,
-              notes: "6 dari target 2 video Reels tercapai (Surplus +4 konten).",
-            },
-          ],
-        };
-
-      case "lunar_tegal":
-        return {
-          branchTitle: "Lunar Eyewear Tegal (Second Brand)",
-          contextSubtitle: "Lunar Eyewear Tegal (Second Brand) · PIC: Amanda (Reels & TikTok)",
-          totalPublished: 5,
-          targetQuota: 3,
-          achieved: true,
-          growthText: "Target Kuota 166.7% Terpenuhi (Surplus +2 Konten)",
-          metrics: [
-            {
-              id: "m-followers-tgl",
-              key: "followers",
-              label: "Followers IG Lunar Tegal",
-              value: 4175,
-              unit: "akun IG",
-              previousValue: 4150,
-              deltaPercent: 0.6,
-              date: "2026-11-23",
-              source: "sheets_sync" as const,
-              sourceLabel: "Rekap Harian Sheets TGL (23 Nov 2026)",
-              isDemo: false,
-              notes: "Akun @lunareyewear.co (4.175 IG + 3.092 TikTok = 7.267 audiens)",
-            },
-            {
-              id: "m-reach-tgl",
-              key: "weekly_reach",
-              label: "Produksi Reels TGL (Amanda)",
-              value: 5,
-              unit: "video reels",
-              previousValue: 4,
-              deltaPercent: 25.0,
-              date: "2026-11-23",
-              source: "sheets_sync" as const,
-              sourceLabel: "Rekap Harian Sheets TGL (17–23 Nov 2026)",
-              isDemo: false,
-              notes: "5 video Reels terbit di Siklus 14. Target 3 terpenuhi 166.7%.",
-            },
-            {
-              id: "m-story-production-tgl",
-              key: "story_production",
-              label: "Produksi Story Lunar TGL",
-              value: 12,
-              unit: "story IG",
-              previousValue: 10,
-              deltaPercent: 20.0,
-              date: "2026-11-23",
-              source: "sheets_sync" as const,
-              sourceLabel: "Rekap Story Lunar Eyewear",
-              isDemo: false,
-              notes: "12 story promosi produk frame dan kacamata fashion Lunar Tegal.",
-            },
-            {
-              id: "m-engagement-tgl",
-              key: "engagement",
-              label: "Likes & Interaksi Reels TGL",
-              value: 3200,
-              unit: "interaksi live",
-              previousValue: 2400,
-              deltaPercent: 33.3,
-              date: "2026-11-23",
-              source: "instagram_insights" as const,
-              sourceLabel: "Interaksi Konten Lunar Tegal Siklus 14",
-              isDemo: false,
-              notes: "Reels fitting frame dan konten fashion lifestyle konsisten meraih respons tinggi.",
-            },
-            {
-              id: "m-save-rate-tgl",
-              key: "save_rate",
-              label: "Pencapaian Kuota Lunar Tegal",
-              value: 166.7,
-              unit: "% target reels",
-              previousValue: 133.3,
-              deltaPercent: 25.1,
-              date: "2026-11-23",
-              source: "sheets_sync" as const,
-              sourceLabel: "Evaluasi Siklus 14 TGL",
-              isDemo: false,
-              notes: "5 dari target 3 video Reels tercapai sempurna (Surplus +2 konten).",
-            },
-          ],
-        };
-
-      case "all":
-      default: {
-        const reelsMetric = ACTUAL_HEADLINE_METRICS.find((m) => m.key === "weekly_reach");
-        const published = reelsMetric?.value ?? 17;
-        const quota = 14;
-        const pct = ((published / quota) * 100).toFixed(1);
-        return {
-          branchTitle: undefined,
-          contextSubtitle: "Optik I See You (PWT · PBG · CLP · WNS) · Lunar Eyewear Tegal · Konsolidasi Intelligence Mingguan",
-          totalPublished: published,
-          targetQuota: quota,
-          achieved: published >= quota,
-          growthText: `Target Kuota ${pct}% (${published}/${quota} Konten)`,
-          metrics: ACTUAL_HEADLINE_METRICS,
-        };
-      }
+    if (!spec) {
+      const reelsMetric = ACTUAL_HEADLINE_METRICS.find((m) => m.key === "weekly_reach");
+      const published = reelsMetric?.value ?? 17;
+      const quota = 14;
+      const pct = ((published / quota) * 100).toFixed(1);
+      return {
+        branchTitle: undefined,
+        contextSubtitle:
+          "Optik I See You (PWT · PBG · CLP · WNS) · Lunar Eyewear Tegal · Konsolidasi Intelligence Mingguan",
+        totalPublished: published,
+        targetQuota: quota,
+        achieved: published >= quota,
+        growthText: `Target Kuota ${pct}% (${published}/${quota} Konten)`,
+        metrics: ACTUAL_HEADLINE_METRICS,
+      };
     }
+
+    const c17Start = c17.startDate || ACTIVE_MEETING_CYCLE.startDate;
+    const c17End = c17.endDate || ACTIVE_MEETING_CYCLE.endDate;
+    const c16Start = c16.startDate || "2026-12-01";
+    const c16End = c16.endDate || "2026-12-07";
+
+    const cur = aggregateReelsForPeriod(c17.allWeeklyReels || [], spec.sheetKey, c17Start, c17End);
+    const prev = aggregateReelsForPeriod(c16.allWeeklyReels || [], spec.sheetKey, c16Start, c16End);
+
+    const branchFollowers = spFollowers[spec.key] || {};
+    const followersCount = Number(branchFollowers.followers) || 0;
+    const lastDate = String(branchFollowers.lastRecordedDate || c17End);
+    const picItem = picTracker.find((p) => p.sheetKey === spec.sheetKey);
+    const latestSheetDate = picItem?.latestDate || lastDate;
+
+    const quotaPct = spec.targetQuota > 0 ? Math.round((cur.count / spec.targetQuota) * 1000) / 10 : 0;
+    const prevQuotaPct = spec.targetQuota > 0 ? Math.round((prev.count / spec.targetQuota) * 1000) / 10 : 0;
+
+    // For Purwokerto, include Nuha's story output directly from Siklus 17
+    const isPwt = spec.key === "PWT";
+    const storiesCur = isPwt ? Number(c17.totalStoriesUploaded) || 0 : cur.evaluated;
+    const storiesPrev = isPwt ? Number(c16.totalStoriesUploaded) || 0 : prev.evaluated;
+
+    const engagementCur = isPwt ? Number(c17.totalDmInquiries) || 0 : cur.likes;
+    const engagementPrev = isPwt ? Number(c16.totalDmInquiries) || 0 : prev.likes;
+
+    return {
+      branchTitle: spec.title,
+      contextSubtitle: `${spec.title} · PIC: ${spec.picLabel}`,
+      totalPublished: cur.count,
+      targetQuota: spec.targetQuota,
+      achieved: cur.count >= spec.targetQuota,
+      growthText: `Target Kuota ${quotaPct.toFixed(1)}% (${cur.count}/${spec.targetQuota} Konten)`,
+      metrics: [
+        {
+          id: `m-followers-${spec.key.toLowerCase()}`,
+          key: "followers",
+          label: `Followers IG ${spec.title.replace("Optik I See You ", "")}`,
+          value: followersCount,
+          unit: "akun IG",
+          previousValue: followersCount,
+          deltaPercent: 0,
+          date: lastDate,
+          source: "sheets_sync" as const,
+          sourceLabel: `Rekap Harian Google Sheets ${spec.key} (${lastDate})`,
+          isDemo: false,
+          notes: `Akun resmi ${spec.igHandle} · update sheet terakhir ${latestSheetDate}.`,
+        },
+        {
+          id: `m-reach-${spec.key.toLowerCase()}`,
+          key: "weekly_reach",
+          label: `Produksi Reels ${spec.key} (${spec.picLabel.split(" ")[0]})`,
+          value: cur.count,
+          unit: "video reels",
+          previousValue: prev.count,
+          deltaPercent: calcDelta(cur.count, prev.count),
+          date: latestSheetDate,
+          source: "sheets_sync" as const,
+          sourceLabel: `Google Sheets ${spec.sheetKey} (${c17Start} s/d ${c17End})`,
+          isDemo: false,
+          notes: `${cur.count} video Reels terbit di Siklus 17 (Siklus 16: ${prev.count} video). Target kuota ${spec.targetQuota}/minggu.`,
+        },
+        {
+          id: `m-story-${spec.key.toLowerCase()}`,
+          key: "story_production",
+          label: isPwt ? "Produksi Story PWT (Nuha)" : `Evaluasi H+3 ${spec.key}`,
+          value: storiesCur,
+          unit: isPwt ? "story IG" : "reels dievaluasi",
+          previousValue: storiesPrev,
+          deltaPercent: calcDelta(storiesCur, storiesPrev),
+          date: latestSheetDate,
+          source: "sheets_sync" as const,
+          sourceLabel: isPwt
+            ? `Rekap Story PWT (${c17Start} s/d ${c17End})`
+            : `Audit H+3 ${spec.sheetKey} (${c17Start} s/d ${c17End})`,
+          isDemo: false,
+          notes: isPwt
+            ? `${storiesCur} story terdata pada Siklus 17 (Siklus 16: ${storiesPrev} story) di akun pusat.`
+            : `${cur.evaluated} dari ${cur.count} video Reels Siklus 17 sudah selesai evaluasi H+3.`,
+        },
+        {
+          id: `m-engagement-${spec.key.toLowerCase()}`,
+          key: "engagement",
+          label: isPwt ? "Pesan DM Konsultasi PWT" : `Likes Reels ${spec.key} (Siklus 17)`,
+          value: engagementCur,
+          unit: isPwt ? "pesan DM" : "likes tercatat",
+          previousValue: engagementPrev,
+          deltaPercent: calcDelta(engagementCur, engagementPrev),
+          date: latestSheetDate,
+          source: "sheets_sync" as const,
+          sourceLabel: `Google Sheets ${spec.sheetKey} (Siklus 17)`,
+          isDemo: false,
+          notes: isPwt
+            ? `${engagementCur} DM masuk via Story PWT (Siklus 16: ${engagementPrev} DM).`
+            : `${cur.views.toLocaleString("id-ID")} views & ${cur.likes.toLocaleString("id-ID")} likes terdata di Siklus 17.`,
+        },
+        {
+          id: `m-quota-${spec.key.toLowerCase()}`,
+          key: "save_rate",
+          label: `Pencapaian Kuota ${spec.key}`,
+          value: quotaPct,
+          unit: "% target reels",
+          previousValue: prevQuotaPct,
+          deltaPercent: calcDelta(quotaPct, prevQuotaPct),
+          date: latestSheetDate,
+          source: "sheets_sync" as const,
+          sourceLabel: `Evaluasi Siklus 17 ${spec.key}`,
+          isDemo: false,
+          notes: `${cur.count} dari target ${spec.targetQuota} video Reels mingguan.`,
+        },
+      ],
+    };
   }, [selectedBranchId]);
 
   return (
     <div className="space-y-6">
-      {/* Dev / State Preview Switcher hidden behind dev-flag / ?dev=true (Audit Item #1) */}
       <DevStateSwitcher
         moduleName="Dashboard"
         currentState={viewState}
@@ -483,31 +267,29 @@ export const DashboardView: React.FC = () => {
         {/* Real-time Google Sheets PIC Submission Alert Banner */}
         <PicSubmissionBanner />
 
-        {/* Headline KPIs */}
+        {/* Headline KPIs — Dynamic Siklus 17 for ALL and every individual branch */}
         <KpiMetricGroup
           metrics={branchDashboardData.metrics}
+          targetQuota={branchDashboardData.targetQuota}
+          totalPublished={branchDashboardData.totalPublished}
           cycleTitle={
             selectedBranchId === "all"
               ? "Metrik Kunci & Provenance · Siklus 17 (8-14 Des 2026)"
-              : `Metrik Cabang & Provenance · ${branchDashboardData.branchTitle || selectedBranchMeta.city} (Siklus 14 · 17-23 Nov 2026)`
+              : `Metrik Cabang & Provenance · ${branchDashboardData.branchTitle} · Siklus 17`
           }
-          comparisonTitle={
-            selectedBranchId === "all"
-              ? "Komparasi vs Siklus 16 · Cutoff 2026-12-14"
-              : "Data cabang per cutoff 2026-11-23"
-          }
+          comparisonTitle="Komparasi vs Siklus 16 (1-7 Des 2026) · Cutoff 2026-12-14"
         />
 
-        {/* Resume Kunjungan Web Photobooth & Nomor Antrian Online (Permintaan Rapat Besok) */}
+        {/* Resume Kunjungan Web Photobooth & Nomor Antrian Online */}
         <WebPhotoboothAndQueueResume />
 
-        {/* Fitur 2: Resume Report per Cabang (5 Cabang: PWT, CLP, PBG, WNS, TGL) */}
+        {/* Resume Report per Cabang (5 Cabang: PWT, CLP, PBG, WNS, TGL) */}
         <BranchResumeCard />
 
-        {/* Fitur 4: Tracking Klik "Antrian Cek Mata" optikiseeyou.com */}
+        {/* Tracking Klik "Antrian Cek Mata" optikiseeyou.com */}
         <AntrianTrackingCard />
 
-        {/* Fitur 1: Google Search Console — Click Report optikiseeyou.com */}
+        {/* Google Search Console - Click Report optikiseeyou.com */}
         <GscClickReport />
 
         {/* Jaringan Cabang & Foto Lokasi Nyata */}

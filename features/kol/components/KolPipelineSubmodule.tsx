@@ -7,7 +7,7 @@ import {
   ChevronLeft,
   ArrowRight,
   Clock,
-  Sparkles,
+  Compass,
   MapPin,
   MessageCircle,
   ExternalLink,

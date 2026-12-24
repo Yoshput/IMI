@@ -14,7 +14,7 @@ export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const section = searchParams.get("section") as SensitiveSection;
 
-  if (!section || (section !== "finance" && section !== "reports")) {
+  if (!section || (section !== "finance" && section !== "reports" && section !== "workspace")) {
     return NextResponse.json({ success: false, error: "Invalid section" }, { status: 400 });
   }
 
@@ -28,7 +28,7 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const { section, password } = body as { section: SensitiveSection; password: string };
 
-    if (!section || (section !== "finance" && section !== "reports")) {
+    if (!section || (section !== "finance" && section !== "reports" && section !== "workspace")) {
       return NextResponse.json({ success: false, error: "Bagian tidak valid" }, { status: 400 });
     }
 
@@ -71,7 +71,7 @@ export async function DELETE(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const section = searchParams.get("section") as SensitiveSection;
 
-  if (!section || (section !== "finance" && section !== "reports")) {
+  if (!section || (section !== "finance" && section !== "reports" && section !== "workspace")) {
     return NextResponse.json({ success: false, error: "Invalid section" }, { status: 400 });
   }
 

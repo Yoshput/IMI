@@ -11,7 +11,7 @@ import {
   Plus,
   Printer,
   Download,
-  Sparkles,
+  Compass,
   RefreshCw,
   Package,
 } from "lucide-react";
@@ -208,7 +208,7 @@ export const KolPartnershipModule: React.FC = () => {
               : "border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
           }`}
         >
-          <Sparkles className="w-4 h-4" />
+          <Compass className="w-4 h-4" />
           <span>Overview & Ringkasan</span>
         </button>
 

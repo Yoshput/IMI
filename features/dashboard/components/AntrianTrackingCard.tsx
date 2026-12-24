@@ -15,7 +15,7 @@ import {
   ExternalLink,
   RefreshCw,
   Activity,
-  Sparkles,
+  Compass,
   Laptop,
   Tablet,
 } from "lucide-react";
@@ -138,7 +138,7 @@ export const AntrianTrackingCard: React.FC = () => {
       {simulatedToast && (
         <div className="p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-xs font-semibold flex items-center justify-between animate-fadeIn">
           <div className="flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-emerald-500 animate-spin" />
+            <Compass className="w-4 h-4 text-emerald-500 animate-spin" />
             <span>{simulatedToast}</span>
           </div>
           <span className="text-[10px] text-emerald-600 font-normal">Sinkron realtime</span>
@@ -187,7 +187,7 @@ export const AntrianTrackingCard: React.FC = () => {
             title="Klik untuk mensimulasikan kunjungan/klik antrian dari optikiseeyou.com secara realtime"
             className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-teal-500/30 bg-teal-500/10 text-xs font-semibold text-teal-700 dark:text-teal-300 hover:bg-teal-500/20 transition-all disabled:opacity-50"
           >
-            <Sparkles className={`w-3.5 h-3.5 ${isSimulating ? "animate-spin" : ""}`} />
+            <Compass className={`w-3.5 h-3.5 ${isSimulating ? "animate-spin" : ""}`} />
             <span>Test Klik (+1)</span>
           </button>
 

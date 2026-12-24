@@ -11,7 +11,7 @@ import {
   QrCode,
   MessageSquare,
   Clock,
-  Sparkles,
+  Compass,
   RefreshCw,
   Eye,
   CheckCircle2,
@@ -142,7 +142,7 @@ export const LiveTrafficRadar: React.FC = () => {
           </div>
           <h2 className="text-lg font-bold text-foreground tracking-tight flex items-center gap-2">
             <span>Radar Lalu Lintas Web &amp; Multichannel Traffic</span>
-            <Sparkles className="w-4 h-4 text-brand" />
+            <Compass className="w-4 h-4 text-brand" />
           </h2>
           <p className="text-xs text-foreground-secondary mt-0.5 max-w-2xl">
             Pemantauan langsung arus kunjungan calon customer dari Google Search, Instagram, TikTok, dan QR Code meja toko ke optikiseeyou.com di 4 cabang utama &amp; Lunar Eyewear Tegal.
