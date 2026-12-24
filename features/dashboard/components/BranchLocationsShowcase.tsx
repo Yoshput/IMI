@@ -52,7 +52,7 @@ export const BRANCH_LOCATIONS: BranchData[] = [
     activeCampaign: "Katalog Restock Frame Korean Aesthetic",
     operationalHours: "09.00 – 21.00 WIB",
     services: ["Refraksi Mata Gratis", "Display Oval Modern", "Garansi Fitting Frame"],
-    picName: "Stevy (Reels PBG)",
+    picName: "Dinda (Reels PBG)",
     highlightNotes:
       "Interior display oval modern dan pencahayaan kurva. Konten carousel foto frame titanium restock paling diminati.",
   },

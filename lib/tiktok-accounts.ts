@@ -156,7 +156,7 @@ export const TIKTOK_BRANCH_REGISTRY: TikTokBranchData[] = [
     city: "Purbalingga",
     handle: "@iseeyou.purbalingga",
     profileUrl: "https://www.tiktok.com/@iseeyou.purbalingga",
-    picName: "Stevy",
+    picName: "Dinda",
     followers: 979,
     followersGrowth: 68,
     weeklyViews: 12600,

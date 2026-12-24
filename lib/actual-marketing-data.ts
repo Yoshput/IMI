@@ -162,7 +162,7 @@ export const ACTUAL_WEEKLY_REPORT: WeeklyReport = {
     "Produksi Story Purwokerto (Nuha) konsisten dengan 63 story diunggah pada Siklus 15 dan 25 DM konsultasi masuk.",
     "PIC Amanda (Lunar Eyewear Tegal) mencatatkan konsistensi pelaporan 100% dengan followers 4.176 akun.",
     "PIC Intan (Cilacap) mempertahankan stabilitas konten cabang Cilacap dengan 29 entri laporan di bulan November dan 7.412 followers.",
-    "PIC Stevy (Purbalingga) dan Izza (Wonosobo) aktif menjaga ritme posting dan evaluasi di masing-masing kota.",
+    "PIC Dinda (Purbalingga) dan Izza (Wonosobo) aktif menjaga ritme posting dan evaluasi di masing-masing kota.",
     "Aset digital web photobooth melampaui 1.000 sesi (1.093 sesi) dan 40 foto dibagikan.",
   ],
   kendala: [
@@ -177,7 +177,7 @@ export const ACTUAL_WEEKLY_REPORT: WeeklyReport = {
     "Integrasi katalog marketplace 40 produk Clarity Series dan promo akhir tahun di landing page.",
   ],
   masukanTim: [
-    "Stevy (PBG): Konten POV store dan tren audio lokal efektif mendongkrak interaksi audiens Purbalingga.",
+    "Dinda (PBG): Konten POV store dan tren audio lokal efektif mendongkrak interaksi audiens Purbalingga.",
     "Intan (CLP): Respon konsultasi kacamata silinder di Cilacap mulai meningkat, butuh stok frame oval pastel lebih banyak.",
     "Izza (WNS): Audiens Wonosobo antusias dengan konten tips merawat lensa di musim hujan.",
     "Amanda (TGL): Konten harga terjangkau dan fitting kacamata Lunar Eyewear konsisten menghasilkan kunjungan fisik.",
@@ -192,7 +192,7 @@ export const ACTUAL_WEEKLY_REPORT: WeeklyReport = {
     {
       id: "ai-2",
       tag: "INTERPRETASI",
-      text: "Kepatuhan update harian per 14 Des terjaga pada Nuha, Intan, dan Amanda (s/d 13 Des), sedangkan PWT Reels (Ilya, 9 Des), PBG (Stevy, 10 Des), dan WNS (Izza, 8 Des) perlu percepatan input sebelum rapat 15 Des.",
+      text: "Kepatuhan update harian per 14 Des terjaga pada Nuha, Intan, dan Amanda (s/d 13 Des), sedangkan PWT Reels (Ilya, 9 Des), PBG (Dinda, 10 Des), dan WNS (Izza, 8 Des) perlu percepatan input sebelum rapat 15 Des.",
       metricBasis: "Audit Ketertinggalan Input PIC (14 Des 2026)",
     },
     {

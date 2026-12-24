@@ -106,7 +106,7 @@ export const DashboardView: React.FC = () => {
       case "purbalingga":
         return {
           branchTitle: "Optik I See You Purbalingga",
-          contextSubtitle: "Optik I See You Purbalingga · PIC: Stevy (Reels & TikTok)",
+          contextSubtitle: "Optik I See You Purbalingga · PIC: Dinda (Reels & TikTok)",
           totalPublished: 7,
           targetQuota: 3,
           achieved: true,
@@ -129,7 +129,7 @@ export const DashboardView: React.FC = () => {
             {
               id: "m-reach-pbg",
               key: "weekly_reach",
-              label: "Produksi Reels PBG (Stevy)",
+              label: "Produksi Reels PBG (Dinda)",
               value: 7,
               unit: "video reels",
               previousValue: 5,
@@ -152,7 +152,7 @@ export const DashboardView: React.FC = () => {
               source: "sheets_sync" as const,
               sourceLabel: "Audit Kepatuhan Sheets PBG",
               isDemo: false,
-              notes: "Stevy mencatat rekap harian tertib setiap hari kerja.",
+              notes: "Dinda mencatat rekap harian tertib setiap hari kerja.",
             },
             {
               id: "m-engagement-pbg",

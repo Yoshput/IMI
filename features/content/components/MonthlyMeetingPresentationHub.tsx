@@ -214,8 +214,8 @@ export const MonthlyMeetingPresentationHub: React.FC = () => {
       ]
     },
     {
-      id: "stevy",
-      name: "Stevy",
+      id: "dinda",
+      name: "Dinda",
       role: "Content Creator Cabang",
       branch: "Purbalingga (PBG)",
       avatarText: "ST",

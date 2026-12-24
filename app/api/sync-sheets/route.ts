@@ -310,7 +310,7 @@ async function syncSpreadsheetData() {
   // 2. Process Branch Reels Sheets
   const branchConfigs = [
     { sheetName: "Rekap PWT", picDefault: "Ilya", branchName: "Purwokerto (Pusat)", city: "Purwokerto", branchKey: "PWT", isKFollowers: true, isPWT: true },
-    { sheetName: "Rekap PBG", picDefault: "Stevy", branchName: "Purbalingga", city: "Purbalingga", branchKey: "PBG", isKFollowers: false },
+    { sheetName: "Rekap PBG", picDefault: "Dinda", branchName: "Purbalingga", city: "Purbalingga", branchKey: "PBG", isKFollowers: false },
     { sheetName: "Rekap TGL", picDefault: "Amanda", branchName: "Lunar Eyewear Tegal (Second Brand)", city: "Tegal", branchKey: "TGL", isKFollowers: false },
     { sheetName: "Rekap CLP", picDefault: "Intan", branchName: "Cilacap", city: "Cilacap", branchKey: "CLP", isKFollowers: false },
     { sheetName: "Rekap WNS", picDefault: "Izza", branchName: "Wonosobo", city: "Wonosobo", branchKey: "WNS", isKFollowers: false },
@@ -614,7 +614,7 @@ async function syncSpreadsheetData() {
   const picTracker = [
     { pic: "Nuha", role: "Rekap Story PWT", branch: "Purwokerto (Pusat)", sheetKey: "Rekap Story PWT", data: storyItems },
     { pic: "Ilya", role: "Rekap Reels PWT", branch: "Purwokerto (Pusat)", sheetKey: "Rekap PWT", data: allBranchReels["Rekap PWT"] || [] },
-    { pic: "Stevy", role: "Rekap Reels PBG", branch: "Purbalingga", sheetKey: "Rekap PBG", data: allBranchReels["Rekap PBG"] || [] },
+    { pic: "Dinda", role: "Rekap Reels PBG", branch: "Purbalingga", sheetKey: "Rekap PBG", data: allBranchReels["Rekap PBG"] || [] },
     { pic: "Amanda", role: "Rekap Reels TGL", branch: "Lunar Eyewear Tegal (Second Brand)", sheetKey: "Rekap TGL", data: allBranchReels["Rekap TGL"] || [] },
     { pic: "Intan", role: "Rekap Reels CLP", branch: "Cilacap", sheetKey: "Rekap CLP", data: allBranchReels["Rekap CLP"] || [] },
     { pic: "Izza", role: "Rekap Reels WNS", branch: "Wonosobo", sheetKey: "Rekap WNS", data: allBranchReels["Rekap WNS"] || [] },
@@ -1160,7 +1160,7 @@ async function syncSpreadsheetData() {
         "https://docs.google.com/spreadsheets/d/1BU0fIDP656Y-eue55bWVSxeaixSeFJwR3GP1n8kwBYc/edit?usp=sharing",
       officialAccounts: [
         { name: "Optik I See You Purwokerto (Pusat)", handle: "@iseeyou.glasses", url: "https://www.instagram.com/iseeyou.glasses/", city: "Purwokerto", pic: "Ilya & Nuha" },
-        { name: "Optik I See You Purbalingga", handle: "@iseeyou.purbalingga", url: "https://www.instagram.com/iseeyou.purbalingga/", city: "Purbalingga", pic: "Stevy" },
+        { name: "Optik I See You Purbalingga", handle: "@iseeyou.purbalingga", url: "https://www.instagram.com/iseeyou.purbalingga/", city: "Purbalingga", pic: "Dinda" },
         { name: "Optik I See You Cilacap", handle: "@iseeyou.cilacap", url: "https://www.instagram.com/iseeyou.cilacap/", city: "Cilacap", pic: "Intan" },
         { name: "Optik I See You Wonosobo", handle: "@iseeyou.wonosobo", url: "https://www.instagram.com/iseeyou.wonosobo/", city: "Wonosobo", pic: "Izza" },
         { name: "Lunar Eyewear Tegal (Second Brand)", handle: "@lunareyewear.co", url: "https://www.instagram.com/lunareyewear.co", city: "Tegal", pic: "Amanda" },
