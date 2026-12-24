@@ -3,7 +3,6 @@
 import React, { useEffect, useState, useRef, useCallback } from "react";
 import { useDashboardTour } from "./DashboardTourProvider";
 import {
-  Sparkles,
   ChevronRight,
   ChevronLeft,
   X,
@@ -23,7 +22,6 @@ import {
   FileText,
   Search,
 } from "lucide-react";
-import gsap from "gsap";
 
 interface TargetRect {
   top: number;
@@ -33,6 +31,17 @@ interface TargetRect {
   bottom: number;
   right: number;
 }
+
+interface TooltipLayout {
+  top: number;
+  left: number;
+  width: number;
+  placement: "top" | "bottom" | "none";
+  arrowLeft: number;
+}
+
+const VIEWPORT_MARGIN = 12;
+const TARGET_GAP = 12;
 
 export function InteractiveTourModal() {
   const {
@@ -46,115 +55,147 @@ export function InteractiveTourModal() {
   } = useDashboardTour();
 
   const [targetRect, setTargetRect] = useState<TargetRect | null>(null);
-  const [tooltipPos, setTooltipPos] = useState<{ top: number; left: number }>({ top: 0, left: 0 });
-  const [arrowPlacement, setArrowPlacement] = useState<"top" | "bottom" | "none">("bottom");
-  const tooltipRef = useRef<HTMLDivElement>(null);
-  const modalRef = useRef<HTMLDivElement>(null);
+  const [tooltipLayout, setTooltipLayout] = useState<TooltipLayout>({
+    top: 80,
+    left: VIEWPORT_MARGIN,
+    width: 380,
+    placement: "bottom",
+    arrowLeft: 40,
+  });
+  const [isReady, setIsReady] = useState(false);
 
+  const tooltipRef = useRef<HTMLDivElement>(null);
   const isWelcomeStep = currentStep.id === "welcome";
   const isLastStep = currentStepIndex === totalSteps - 1;
 
-  // Measure and align to target element
-  const updateTargetPosition = useCallback(() => {
-    if (isWelcomeStep || !currentStep.targetSelector) {
-      setTargetRect(null);
-      return;
-    }
+  const computeLayout = useCallback(
+    (el: HTMLElement | null) => {
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const tooltipWidth = Math.min(400, vw - VIEWPORT_MARGIN * 2);
 
-    // Try primary selector, then mobile selector
-    let el = document.querySelector(currentStep.targetSelector) as HTMLElement | null;
-    if (!el && currentStep.mobileTargetSelector) {
-      el = document.querySelector(currentStep.mobileTargetSelector) as HTMLElement | null;
-    }
+      if (!el) {
+        setTargetRect(null);
+        setTooltipLayout({
+          top: Math.max(VIEWPORT_MARGIN, Math.round((vh - 280) / 2)),
+          left: Math.max(VIEWPORT_MARGIN, Math.round((vw - tooltipWidth) / 2)),
+          width: tooltipWidth,
+          placement: "none",
+          arrowLeft: tooltipWidth / 2,
+        });
+        setIsReady(true);
+        return;
+      }
 
-    if (!el) {
-      // Element not in DOM right now; show centered fallback
-      setTargetRect(null);
-      return;
-    }
+      const rect = el.getBoundingClientRect();
+      const pad = 6;
+      const computedRect: TargetRect = {
+        top: Math.max(4, rect.top - pad),
+        left: Math.max(4, rect.left - pad),
+        width: rect.width + pad * 2,
+        height: rect.height + pad * 2,
+        bottom: Math.min(vh - 4, rect.bottom + pad),
+        right: Math.min(vw - 4, rect.right + pad),
+      };
+      setTargetRect(computedRect);
 
-    // Scroll into view with breathing room
-    el.scrollIntoView({ behavior: "smooth", block: "center" });
+      const measuredHeight = tooltipRef.current?.offsetHeight || 260;
+      const spaceBelow = vh - computedRect.bottom - TARGET_GAP - VIEWPORT_MARGIN;
+      const spaceAbove = computedRect.top - TARGET_GAP - VIEWPORT_MARGIN;
 
-    const rect = el.getBoundingClientRect();
-    const padding = 8;
-    const computedRect: TargetRect = {
-      top: rect.top - padding,
-      left: rect.left - padding,
-      width: rect.width + padding * 2,
-      height: rect.height + padding * 2,
-      bottom: rect.bottom + padding,
-      right: rect.right + padding,
+      let placement: "top" | "bottom" | "none" = "bottom";
+      let top = computedRect.bottom + TARGET_GAP;
+
+      if (spaceBelow >= measuredHeight || spaceBelow >= spaceAbove) {
+        placement = "bottom";
+        top = computedRect.bottom + TARGET_GAP;
+        if (top + measuredHeight > vh - VIEWPORT_MARGIN) {
+          top = vh - measuredHeight - VIEWPORT_MARGIN;
+        }
+      } else {
+        placement = "top";
+        top = computedRect.top - measuredHeight - TARGET_GAP;
+        if (top < VIEWPORT_MARGIN) {
+          top = VIEWPORT_MARGIN;
+        }
+      }
+
+      top = Math.max(VIEWPORT_MARGIN, Math.min(vh - measuredHeight - VIEWPORT_MARGIN, top));
+
+      // Align horizontally with target center, strictly clamped inside viewport
+      const targetCenterX = computedRect.left + computedRect.width / 2;
+      let left = targetCenterX - tooltipWidth / 2;
+      left = Math.max(VIEWPORT_MARGIN, Math.min(vw - tooltipWidth - VIEWPORT_MARGIN, left));
+
+      // Arrow position relative to tooltip left edge
+      const rawArrowLeft = targetCenterX - left;
+      const arrowLeft = Math.max(20, Math.min(tooltipWidth - 20, rawArrowLeft));
+
+      setTooltipLayout({
+        top: Math.round(top),
+        left: Math.round(left),
+        width: Math.round(tooltipWidth),
+        placement,
+        arrowLeft: Math.round(arrowLeft),
+      });
+      setIsReady(true);
+    },
+    []
+  );
+
+  const findTarget = useCallback((): HTMLElement | null => {
+    if (isWelcomeStep || !currentStep.targetSelector) return null;
+    const isVisible = (el: HTMLElement | null) => {
+      if (!el) return false;
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && r.height > 0;
     };
-    setTargetRect(computedRect);
 
-    // Calculate optimal tooltip position
-    const tooltipWidth = Math.min(420, window.innerWidth - 32);
-    const estimatedHeight = currentStep.subItems && currentStep.subItems.length > 0 ? 360 : 220;
-    const tooltipHeight = tooltipRef.current ? tooltipRef.current.offsetHeight : estimatedHeight;
-    const viewportHeight = window.innerHeight;
-    const viewportWidth = window.innerWidth;
+    const primary = document.querySelector(currentStep.targetSelector) as HTMLElement | null;
+    if (isVisible(primary)) return primary;
 
-    let top = 0;
-    let left = 0;
-    let placement: "top" | "bottom" | "none" = "bottom";
-
-    // Check space below target
-    const spaceBelow = viewportHeight - computedRect.bottom;
-    const spaceAbove = computedRect.top;
-
-    if (spaceBelow >= tooltipHeight + 16) {
-      // Place below target
-      top = computedRect.bottom + 12;
-      placement = "bottom";
-    } else if (spaceAbove >= tooltipHeight + 16) {
-      // Place above target
-      top = Math.max(16, computedRect.top - tooltipHeight - 12);
-      placement = "top";
-    } else {
-      // Screen too small or target fills view; center vertically below target or at bottom
-      top = Math.max(16, Math.min(viewportHeight - tooltipHeight - 16, computedRect.bottom + 10));
-      placement = "none";
+    if (currentStep.mobileTargetSelector) {
+      const mobile = document.querySelector(currentStep.mobileTargetSelector) as HTMLElement | null;
+      if (isVisible(mobile)) return mobile;
     }
 
-    // Center horizontally relative to target, clamped to viewport margins
-    const targetCenterX = computedRect.left + computedRect.width / 2;
-    left = targetCenterX - tooltipWidth / 2;
-    left = Math.max(16, Math.min(viewportWidth - tooltipWidth - 16, left));
-
-    setTooltipPos({ top, left });
-    setArrowPlacement(placement);
+    return null;
   }, [isWelcomeStep, currentStep]);
 
-  // Update position on step change and window resize/scroll
+  // Reposition whenever step changes, scrolling only for non-sticky/non-header elements
   useEffect(() => {
-    updateTargetPosition();
+    if (isWelcomeStep) {
+      setTargetRect(null);
+      setIsReady(true);
+      return;
+    }
 
-    const handleResizeOrScroll = () => {
-      updateTargetPosition();
-    };
+    setIsReady(false);
+    const el = findTarget();
+    const isInsideHeader = el ? Boolean(el.closest("header")) : false;
 
+    if (el && !isInsideHeader) {
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+
+    const raf = requestAnimationFrame(() => computeLayout(el));
+    const t1 = window.setTimeout(() => computeLayout(findTarget()), 220);
+    const t2 = window.setTimeout(() => computeLayout(findTarget()), 480);
+
+    const handleResizeOrScroll = () => computeLayout(findTarget());
     window.addEventListener("resize", handleResizeOrScroll);
     window.addEventListener("scroll", handleResizeOrScroll, true);
 
     return () => {
+      cancelAnimationFrame(raf);
+      clearTimeout(t1);
+      clearTimeout(t2);
       window.removeEventListener("resize", handleResizeOrScroll);
       window.removeEventListener("scroll", handleResizeOrScroll, true);
     };
-  }, [updateTargetPosition]);
+  }, [currentStepIndex, isWelcomeStep, findTarget, computeLayout]);
 
-  // GSAP micro-animation on tooltip change
-  useEffect(() => {
-    if (tooltipRef.current) {
-      gsap.fromTo(
-        tooltipRef.current,
-        { opacity: 0, scale: 0.96, y: 4 },
-        { opacity: 1, scale: 1, y: 0, duration: 0.2, ease: "power2.out" }
-      );
-    }
-  }, [currentStepIndex]);
-
-  // Keyboard navigation & trap
+  // Keyboard navigation
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
@@ -173,44 +214,41 @@ export function InteractiveTourModal() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [nextStep, prevStep, skipTour]);
 
-  // Icon mapping per step
   const renderStepIcon = () => {
     switch (currentStep.id) {
-      case "welcome":
-        return <Sparkles className="w-5 h-5 text-emerald-500" />;
       case "branch-filter":
-        return <Building2 className="w-5 h-5 text-emerald-500" />;
+        return <Building2 className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />;
       case "nav-category-eksekutif":
-        return <LayoutGrid className="w-5 h-5 text-emerald-500" />;
+        return <LayoutGrid className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />;
       case "nav-category-sosial":
-        return <TrendingUp className="w-5 h-5 text-emerald-500" />;
+        return <TrendingUp className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />;
       case "nav-category-riset":
-        return <Target className="w-5 h-5 text-emerald-500" />;
+        return <Target className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />;
       case "nav-category-kemitraan":
-        return <Briefcase className="w-5 h-5 text-emerald-500" />;
+        return <Briefcase className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />;
       case "nav-pill-finance":
-        return <Lock className="w-5 h-5 text-amber-500" />;
+        return <Lock className="w-4 h-4 text-amber-600 dark:text-amber-400" />;
       case "nav-pill-proposal":
-        return <FileText className="w-5 h-5 text-emerald-500" />;
+        return <FileText className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />;
       case "nav-button-search":
-        return <Search className="w-5 h-5 text-emerald-500" />;
+        return <Search className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />;
       case "date-range":
-        return <Calendar className="w-5 h-5 text-emerald-500" />;
+        return <Calendar className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />;
       case "kpi-metrics":
-        return <BarChart3 className="w-5 h-5 text-emerald-500" />;
+        return <BarChart3 className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />;
       case "performance-chart":
-        return <TrendingUp className="w-5 h-5 text-emerald-500" />;
+        return <TrendingUp className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />;
       case "campaign-table":
-        return <Table2 className="w-5 h-5 text-emerald-500" />;
+        return <Table2 className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />;
       case "tour-help-button":
-        return <HelpCircle className="w-5 h-5 text-emerald-500" />;
+        return <HelpCircle className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />;
       default:
-        return <Compass className="w-5 h-5 text-emerald-500" />;
+        return <Compass className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />;
     }
   };
 
   // =========================================================================
-  // CASE 1: WELCOME MODAL (STEP 0)
+  // CASE 1: CLEAN WELCOME MODAL (No star icon, no eyebrow text above title)
   // =========================================================================
   if (isWelcomeStep) {
     return (
@@ -218,77 +256,68 @@ export function InteractiveTourModal() {
         role="dialog"
         aria-modal="true"
         aria-label="Panduan Selamat Datang IMI"
-        className="fixed inset-0 z-[99990] flex items-center justify-center p-4 bg-black/60 dark:bg-black/75 backdrop-blur-sm animate-in fade-in duration-200"
+        className="fixed inset-0 z-[99990] flex items-center justify-center p-4 bg-black/55 backdrop-blur-sm"
       >
-        <div
-          ref={modalRef}
-          className="w-full max-w-lg bg-surface dark:bg-[#121E19] border border-[#124734]/25 dark:border-emerald-500/30 rounded-2xl shadow-2xl overflow-hidden p-6 sm:p-7 relative"
-        >
-          {/* Close button */}
+        <div className="w-full max-w-md bg-surface dark:bg-[#121E19] border border-[#124734]/20 dark:border-emerald-500/30 rounded-2xl shadow-2xl overflow-hidden p-6 relative">
           <button
             type="button"
             onClick={skipTour}
-            className="absolute top-4 right-4 p-2 rounded-full text-foreground-muted hover:text-foreground hover:bg-muted/50 transition-colors cursor-pointer"
+            className="absolute top-4 right-4 p-1.5 rounded-full text-foreground-muted hover:text-foreground hover:bg-surface-secondary transition-colors cursor-pointer"
             title="Lewati panduan (Esc)"
           >
             <X className="w-4 h-4" />
           </button>
 
-          {/* Header */}
-          <div className="flex items-center gap-3 mb-4">
-            <div className="w-12 h-12 rounded-xl bg-emerald-500/10 dark:bg-emerald-500/20 border border-emerald-500/20 flex items-center justify-center">
-              <Sparkles className="w-6 h-6 text-emerald-600 dark:text-emerald-400" />
-            </div>
-            <div>
-              <span className="text-[10px] uppercase font-bold tracking-wider text-emerald-700 dark:text-emerald-400 block">
-                Executive Guided Walkthrough
-              </span>
-              <h2 className="text-lg sm:text-xl font-extrabold text-foreground tracking-tight">
-                {currentStep.title}
-              </h2>
-            </div>
+          <div className="flex items-center gap-3.5 mb-4 pr-8">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/brand/imi-icon.png"
+              alt="Optik I See You"
+              className="w-11 h-11 rounded-xl object-contain bg-white border border-[#124734]/15 shadow-xs shrink-0"
+            />
+            <h2 className="text-lg sm:text-xl font-bold text-foreground tracking-tight leading-snug">
+              {currentStep.title.replace(/—|–/g, "-")}
+            </h2>
           </div>
 
           <p className="text-sm text-foreground-secondary leading-relaxed mb-5">
-            {currentStep.description}
+            {currentStep.description.replace(/—|–/g, "-")}
           </p>
 
-          {/* Feature Highlights Grid */}
           <div className="grid grid-cols-2 gap-2.5 mb-6 text-xs text-foreground-secondary">
-            <div className="p-2.5 rounded-lg bg-muted/40 border border-border/60 flex items-center gap-2">
-              <Building2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-              <span>5 Cabang Terintegrasi</span>
+            <div className="p-2.5 rounded-xl bg-surface-secondary/70 border border-border/70 flex items-center gap-2">
+              <Building2 className="w-4 h-4 text-[#124734] dark:text-emerald-400 shrink-0" />
+              <span className="font-medium">5 Cabang Terintegrasi</span>
             </div>
-            <div className="p-2.5 rounded-lg bg-muted/40 border border-border/60 flex items-center gap-2">
-              <TrendingUp className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-              <span>Audit Harian Google Sheets</span>
+            <div className="p-2.5 rounded-xl bg-surface-secondary/70 border border-border/70 flex items-center gap-2">
+              <TrendingUp className="w-4 h-4 text-[#124734] dark:text-emerald-400 shrink-0" />
+              <span className="font-medium">Audit Harian Sheets</span>
             </div>
-            <div className="p-2.5 rounded-lg bg-muted/40 border border-border/60 flex items-center gap-2">
-              <BarChart3 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-              <span>GSC &amp; Antrian Cek Mata</span>
+            <div className="p-2.5 rounded-xl bg-surface-secondary/70 border border-border/70 flex items-center gap-2">
+              <BarChart3 className="w-4 h-4 text-[#124734] dark:text-emerald-400 shrink-0" />
+              <span className="font-medium">GSC &amp; Antrian Cek Mata</span>
             </div>
-            <div className="p-2.5 rounded-lg bg-muted/40 border border-border/60 flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-              <span>Navigasi Seluruh Menu Navbar</span>
+            <div className="p-2.5 rounded-xl bg-surface-secondary/70 border border-border/70 flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 text-[#124734] dark:text-emerald-400 shrink-0" />
+              <span className="font-medium">Panduan Menu Lengkap</span>
             </div>
           </div>
 
-          {/* Actions */}
-          <div className="flex items-center justify-between pt-4 border-t border-border">
+          <div className="flex items-center justify-between pt-4 border-t border-border/70 gap-3">
             <button
               type="button"
               onClick={skipTour}
               className="text-xs font-semibold text-foreground-muted hover:text-foreground transition-colors cursor-pointer"
             >
-              Lewati Panduan
+              Lewati
             </button>
 
             <button
               type="button"
               onClick={nextStep}
-              className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#124734] hover:bg-[#185c44] text-white text-xs font-bold shadow-md hover:shadow-lg transition-all cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#124734] hover:bg-[#0E3829] text-white text-xs font-semibold shadow-sm transition-all cursor-pointer"
             >
-              <span>Mulai Panduan Seluruh Halaman</span>
+              <span>Mulai Panduan</span>
               <ChevronRight className="w-4 h-4" />
             </button>
           </div>
@@ -298,7 +327,7 @@ export function InteractiveTourModal() {
   }
 
   // =========================================================================
-  // CASE 2: SPOTLIGHT GUIDED WALKTHROUGH
+  // CASE 2: VIEWPORT-CLAMPED SPOTLIGHT GUIDED WALKTHROUGH
   // =========================================================================
   return (
     <div
@@ -308,41 +337,37 @@ export function InteractiveTourModal() {
       className="fixed inset-0 z-[99990] pointer-events-auto"
     >
       {/* SVG Mask Spotlight Dimming */}
-      <svg className="fixed inset-0 w-full h-full pointer-events-none transition-all duration-300">
+      <svg className="fixed inset-0 w-full h-full pointer-events-none">
         <defs>
           <mask id="tour-spotlight-mask">
-            {/* White covers all (opaque overlay) */}
             <rect x="0" y="0" width="100%" height="100%" fill="white" />
-            {/* Black cut-out for target element (transparent hole) */}
             {targetRect && (
               <rect
                 x={targetRect.left}
                 y={targetRect.top}
                 width={targetRect.width}
                 height={targetRect.height}
-                rx="10"
-                ry="10"
+                rx="12"
+                ry="12"
                 fill="black"
               />
             )}
           </mask>
         </defs>
-
-        {/* Dimming overlay rectangle with mask */}
         <rect
           x="0"
           y="0"
           width="100%"
           height="100%"
-          fill="rgba(10, 18, 14, 0.72)"
+          fill="rgba(10, 18, 14, 0.68)"
           mask="url(#tour-spotlight-mask)"
         />
       </svg>
 
-      {/* Target Highlight Glowing Outline */}
+      {/* Target Highlight Ring */}
       {targetRect && (
         <div
-          className="fixed pointer-events-none rounded-xl border-2 border-emerald-400 dark:border-emerald-400 shadow-[0_0_20px_rgba(16,185,129,0.55)] transition-all duration-300 z-[99992]"
+          className="fixed pointer-events-none rounded-xl border-2 border-emerald-400 shadow-[0_0_0_4px_rgba(16,185,129,0.2),0_0_24px_rgba(16,185,129,0.45)] transition-[top,left,width,height] duration-200 z-[99992]"
           style={{
             top: targetRect.top,
             left: targetRect.left,
@@ -352,63 +377,77 @@ export function InteractiveTourModal() {
         />
       )}
 
-      {/* Floating Tooltip Card */}
+      {/* Floating Tooltip Card — strictly clamped inside viewport */}
       <div
         ref={tooltipRef}
-        className="fixed z-[99995] w-full max-w-[420px] bg-surface dark:bg-[#121E19] border border-[#124734]/25 dark:border-emerald-500/40 rounded-2xl shadow-2xl p-5 text-foreground transition-all duration-200"
+        className={`fixed z-[99995] bg-surface dark:bg-[#121E19] border border-[#124734]/20 dark:border-emerald-500/40 rounded-2xl shadow-[0_20px_50px_-12px_rgba(0,0,0,0.28)] p-5 text-foreground overflow-y-auto transition-opacity duration-150 ${
+          isReady ? "opacity-100" : "opacity-0"
+        }`}
         style={{
-          top: targetRect ? `${tooltipPos.top}px` : "50%",
-          left: targetRect ? `${tooltipPos.left}px` : "50%",
-          transform: targetRect ? "none" : "translate(-50%, -50%)",
+          top: `${tooltipLayout.top}px`,
+          left: `${tooltipLayout.left}px`,
+          width: `${tooltipLayout.width}px`,
+          maxHeight: "calc(100vh - 24px)",
         }}
       >
+        {/* Pointer Arrow */}
+        {targetRect && tooltipLayout.placement === "bottom" && (
+          <div
+            aria-hidden="true"
+            className="absolute -top-2 w-4 h-4 rotate-45 bg-surface dark:bg-[#121E19] border-l border-t border-[#124734]/20 dark:border-emerald-500/40"
+            style={{ left: `${tooltipLayout.arrowLeft - 8}px` }}
+          />
+        )}
+        {targetRect && tooltipLayout.placement === "top" && (
+          <div
+            aria-hidden="true"
+            className="absolute -bottom-2 w-4 h-4 rotate-45 bg-surface dark:bg-[#121E19] border-r border-b border-[#124734]/20 dark:border-emerald-500/40"
+            style={{ left: `${tooltipLayout.arrowLeft - 8}px` }}
+          />
+        )}
+
         {/* Step Badge & Close */}
-        <div className="flex items-center justify-between gap-2 mb-2.5">
+        <div className="flex items-center justify-between gap-2 mb-3">
           <div className="flex items-center gap-2">
-            <span className="w-7 h-7 rounded-lg bg-emerald-500/10 dark:bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center">
+            <span className="w-7 h-7 rounded-lg bg-emerald-50 dark:bg-emerald-500/20 border border-emerald-200 dark:border-emerald-500/30 flex items-center justify-center shrink-0">
               {renderStepIcon()}
             </span>
-            <span className="text-[11px] font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
-              Langkah {currentStepIndex + 1} dari {totalSteps}
+            <span className="text-[11px] font-semibold text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-500/15 px-2.5 py-0.5 rounded-full border border-emerald-200/80 dark:border-emerald-500/25">
+              Langkah {currentStepIndex + 1} / {totalSteps}
             </span>
           </div>
 
           <button
             type="button"
             onClick={skipTour}
-            className="p-1 rounded-full text-foreground-muted hover:text-foreground hover:bg-muted/50 transition-colors cursor-pointer"
+            className="p-1 rounded-full text-foreground-muted hover:text-foreground hover:bg-surface-secondary transition-colors cursor-pointer"
             title="Tutup panduan (Esc)"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        {/* Title & Subtitle */}
-        <h3 className="text-base font-extrabold text-foreground tracking-tight">
-          {currentStep.title}
+        {/* Title */}
+        <h3 className="text-[15px] font-bold text-foreground tracking-tight leading-snug mb-1.5">
+          {currentStep.title.replace(/—|–/g, "-")}
         </h3>
-        {currentStep.subtitle && (
-          <p className="text-xs font-semibold text-emerald-800 dark:text-emerald-300 mt-0.5 mb-2">
-            {currentStep.subtitle}
-          </p>
-        )}
 
         {/* Description */}
         <p className="text-xs text-foreground-secondary leading-relaxed mb-3">
-          {currentStep.description}
+          {currentStep.description.replace(/—|–/g, "-")}
         </p>
 
-        {/* Optional Sub-Items List (for Navbar Menus & Modules) */}
+        {/* Sub-Items List */}
         {currentStep.subItems && currentStep.subItems.length > 0 && (
-          <div className="space-y-1.5 my-3 max-h-52 overflow-y-auto pr-1">
+          <div className="space-y-1.5 my-3 max-h-48 overflow-y-auto pr-1">
             {currentStep.subItems.map((item, idx) => (
               <div
                 key={idx}
-                className="p-2 rounded-xl bg-muted/40 dark:bg-white/5 border border-border/60 flex items-start gap-2"
+                className="p-2 rounded-xl bg-surface-secondary/70 border border-border/60 flex items-start gap-2"
               >
-                <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 mt-1.5 shrink-0" />
+                <div className="w-1.5 h-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400 mt-1.5 shrink-0" />
                 <div className="min-w-0 flex-1">
-                  <span className="text-[11px] font-bold text-foreground block">
+                  <span className="text-[11px] font-semibold text-foreground block">
                     {item.label}
                   </span>
                   <span className="text-[10px] text-foreground-secondary leading-tight block">
@@ -422,37 +461,35 @@ export function InteractiveTourModal() {
 
         {/* Tip Box */}
         {currentStep.tip && (
-          <div className="p-2.5 rounded-xl bg-emerald-500/8 dark:bg-emerald-950/40 border border-emerald-500/20 flex items-start gap-2 mb-4 text-[11px] text-foreground-secondary">
-            <Lightbulb className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
-            <span>{currentStep.tip}</span>
+          <div className="p-2.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-200/70 dark:border-emerald-500/20 flex items-start gap-2 mb-4 text-[11px] text-foreground-secondary">
+            <Lightbulb className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400 shrink-0 mt-0.5" />
+            <span>{currentStep.tip.replace(/—|–/g, "-")}</span>
           </div>
         )}
 
-        {/* Progress Bar & Actions */}
-        <div className="pt-2 border-t border-border flex items-center justify-between gap-2">
-          {/* Dots Indicator */}
+        {/* Progress Dots & Navigation Buttons */}
+        <div className="pt-3 border-t border-border/70 flex items-center justify-between gap-2">
           <div className="flex items-center gap-1 overflow-x-auto max-w-[140px] py-1">
             {Array.from({ length: totalSteps }).map((_, idx) => (
               <span
                 key={idx}
                 className={`h-1.5 rounded-full transition-all duration-200 shrink-0 ${
                   idx === currentStepIndex
-                    ? "w-4 bg-emerald-600 dark:bg-emerald-400"
+                    ? "w-4 bg-[#124734] dark:bg-emerald-400"
                     : idx < currentStepIndex
-                    ? "w-1.5 bg-emerald-600/40 dark:bg-emerald-400/40"
-                    : "w-1.5 bg-muted"
+                    ? "w-1.5 bg-[#124734]/40 dark:bg-emerald-400/40"
+                    : "w-1.5 bg-border"
                 }`}
               />
             ))}
           </div>
 
-          {/* Navigation Buttons */}
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1.5 shrink-0">
             {currentStepIndex > 1 && (
               <button
                 type="button"
                 onClick={prevStep}
-                className="p-1.5 rounded-lg border border-border text-foreground-secondary hover:text-foreground hover:bg-muted/50 text-xs transition-colors cursor-pointer"
+                className="p-1.5 rounded-lg border border-border text-foreground-secondary hover:text-foreground hover:bg-surface-secondary text-xs transition-colors cursor-pointer"
                 title="Langkah sebelumnya (Panah Kiri)"
               >
                 <ChevronLeft className="w-4 h-4" />
@@ -462,7 +499,7 @@ export function InteractiveTourModal() {
             <button
               type="button"
               onClick={isLastStep ? completeTour : nextStep}
-              className="flex items-center gap-1 px-3.5 py-1.5 rounded-xl bg-[#124734] hover:bg-[#185c44] text-white text-xs font-bold shadow-xs hover:shadow transition-all cursor-pointer"
+              className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-xl bg-[#124734] hover:bg-[#0E3829] text-white text-xs font-semibold shadow-xs transition-all cursor-pointer"
             >
               <span>{isLastStep ? "Selesai" : "Lanjut"}</span>
               <ChevronRight className="w-3.5 h-3.5" />

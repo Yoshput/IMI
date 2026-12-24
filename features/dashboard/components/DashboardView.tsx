@@ -468,12 +468,13 @@ export const DashboardView: React.FC = () => {
         onEmptyAction={() => (window.location.href = "/analytics")}
       >
         <PerformanceHeader
-          periodLabel="Siklus 17 · 8–14 Desember 2026 (Rapat Evaluasi Selasa, 15 Desember 2026)"
+          periodLabel="Siklus 17 · 8-14 Desember 2026 (Rapat Evaluasi Selasa, 15 Desember 2026)"
           publishTargetAchieved={branchDashboardData.achieved}
           totalPostsPublished={branchDashboardData.totalPublished}
           targetQuotaTotal={branchDashboardData.targetQuota}
           wowGrowthText={branchDashboardData.growthText}
           branchTitle={branchDashboardData.branchTitle}
+          branchKey={selectedBranchId}
           contextSubtitle={branchDashboardData.contextSubtitle}
           provenanceDate="14 Desember 2026"
           provenanceLabel="Data sinkronisasi Google Sheets 5 Cabang terverifikasi per 14 Desember 2026"

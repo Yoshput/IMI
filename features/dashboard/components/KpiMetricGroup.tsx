@@ -40,7 +40,7 @@ function DeltaPill({ value, label }: { value: number; label?: string }) {
 
 export const KpiMetricGroup: React.FC<KpiMetricGroupProps> = ({
   metrics,
-  cycleTitle = `Metrik Kunci & Provenance (${ACTIVE_MEETING_CYCLE.shortLabel})`,
+  cycleTitle = `Metrik Kunci & Provenance · ${ACTIVE_MEETING_CYCLE.shortLabel.replace(/–|—/g, "-")}`,
   comparisonTitle = `Komparasi vs Siklus ${ACTIVE_MEETING_CYCLE.cycleNumber - 1} · Cutoff ${ACTIVE_MEETING_CYCLE.endDate}`,
 }) => {
   // Find key metrics
