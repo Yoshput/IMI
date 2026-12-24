@@ -432,16 +432,21 @@ export const DashboardView: React.FC = () => {
         };
 
       case "all":
-      default:
+      default: {
+        const reelsMetric = ACTUAL_HEADLINE_METRICS.find((m) => m.key === "weekly_reach");
+        const published = reelsMetric?.value ?? 17;
+        const quota = 14;
+        const pct = ((published / quota) * 100).toFixed(1);
         return {
           branchTitle: undefined,
           contextSubtitle: "Optik I See You (PWT · PBG · CLP · WNS) · Lunar Eyewear Tegal · Konsolidasi Intelligence Mingguan",
-          totalPublished: 30,
-          targetQuota: 14,
-          achieved: true,
-          growthText: "Target Kuota 214.3% Terpenuhi (30/14 Konten)",
+          totalPublished: published,
+          targetQuota: quota,
+          achieved: published >= quota,
+          growthText: `Target Kuota ${pct}% (${published}/${quota} Konten)`,
           metrics: ACTUAL_HEADLINE_METRICS,
         };
+      }
     }
   }, [selectedBranchId]);
 

@@ -44,12 +44,14 @@ interface NavItem {
 
 interface NavCategory {
   title: string;
+  shortTitle: string;
   items: NavItem[];
 }
 
 const NAV_CATEGORIES: NavCategory[] = [
   {
     title: "Eksekutif & Rekap",
+    shortTitle: "Eksekutif",
     items: [
       { label: "Dashboard", href: "/dashboard", icon: LayoutGrid },
       { label: "Spreadsheet", href: "/spreadsheet", icon: Table2 },
@@ -60,6 +62,7 @@ const NAV_CATEGORIES: NavCategory[] = [
   },
   {
     title: "Sosial & Konten",
+    shortTitle: "Sosial",
     items: [
       { label: "Social Blade", href: "/social-blade", icon: TrendingUp },
       { label: "Konten", href: "/content", icon: Video },
@@ -68,6 +71,7 @@ const NAV_CATEGORIES: NavCategory[] = [
   },
   {
     title: "Riset & Pertumbuhan",
+    shortTitle: "Riset",
     items: [
       { label: "Kompetitor", href: "/competitors", icon: Target },
       { label: "KOL & Creator Partnership", href: "/kol", icon: Camera },
@@ -76,6 +80,7 @@ const NAV_CATEGORIES: NavCategory[] = [
   },
   {
     title: "Kemitraan & Pelanggan",
+    shortTitle: "Kemitraan",
     items: [
       { label: "Pengajuan", href: "/pengajuan", icon: Briefcase },
       { label: "Communication Center", href: "/communication-center", icon: MessageSquare },
@@ -242,7 +247,7 @@ export const AppNav: React.FC = () => {
             <nav
               ref={navRef}
               aria-label="Navigasi Utama 4 Kategori"
-              className="hidden lg:flex items-center gap-1 xl:gap-2"
+              className="hidden lg:flex items-center gap-1 min-w-0"
             >
               {NAV_CATEGORIES.map((cat) => {
                 const hasActiveChild = cat.items.some((item) => isCurrentActive(item.href));
@@ -265,7 +270,7 @@ export const AppNav: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setOpenCategory((prev) => (prev === cat.title ? null : cat.title))}
-                      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-all duration-150 cursor-pointer select-none ${
+                      className={`flex items-center gap-1 px-2.5 xl:px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all duration-150 cursor-pointer select-none ${
                         hasActiveChild
                           ? "bg-[#124734] text-white shadow-xs"
                           : isOpen
@@ -273,7 +278,7 @@ export const AppNav: React.FC = () => {
                           : "text-[#2D3A34] dark:text-emerald-100/80 hover:bg-[#F3EFE6] dark:hover:bg-[#14221C]"
                       }`}
                     >
-                      <span>{cat.title}</span>
+                      <span>{cat.shortTitle}</span>
                       <ChevronDown
                         className={`w-3.5 h-3.5 transition-transform duration-200 ${
                           isOpen ? "rotate-180 text-current" : "opacity-70"
@@ -296,7 +301,7 @@ export const AppNav: React.FC = () => {
 
                       <div className="bg-white/95 dark:bg-[#14221C]/95 backdrop-blur-2xl rounded-2xl shadow-[0_12px_36px_-4px_rgba(0,0,0,0.14),0_2px_8px_rgba(0,0,0,0.06)] border border-[#124734]/15 dark:border-white/10 p-1.5 space-y-0.5">
                         <div className="text-[10px] font-bold uppercase tracking-wider text-[#5C6B64] dark:text-emerald-400/80 px-2.5 py-1 mb-1 border-b border-[#124734]/10 dark:border-white/10 flex items-center justify-between">
-                          <span>{cat.title}</span>
+                          <span>{cat.shortTitle}</span>
                           <span className="text-[9px] text-[#5C6B64]/70 dark:text-emerald-400/50 lowercase">
                             {cat.items.length} menu
                           </span>
@@ -345,7 +350,7 @@ export const AppNav: React.FC = () => {
               <Link
                 data-tour="nav-pill-finance"
                 href={`/finance${selectedBranchId !== "all" ? `?branch=${selectedBranchId}` : ""}`}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-colors ${
+                className={`flex items-center gap-1 px-2.5 xl:px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
                   pathname === "/finance" || pathname === "/reports" || pathname === "/report"
                     ? "bg-amber-600 text-white shadow-xs"
                     : "text-amber-800 dark:text-amber-300 bg-amber-500/15 dark:bg-amber-950/40 border border-amber-500/25 hover:bg-amber-500/25"
@@ -353,21 +358,21 @@ export const AppNav: React.FC = () => {
                 title="Buka Halaman Keuangan & Laporan Eksekutif (Memerlukan Password)"
               >
                 <Lock className="w-3.5 h-3.5" />
-                <span>Finance &amp; Report 🔒</span>
+                <span>Finance</span>
               </Link>
 
               {/* Proposal Sponsor Direct Link */}
               <Link
                 data-tour="nav-pill-proposal"
                 href="/proposal-sponsor"
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-colors ${
+                className={`flex items-center gap-1 px-2.5 xl:px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
                   pathname === "/proposal-sponsor"
                     ? "bg-[#124734] text-white shadow-xs"
                     : "text-[#124734] dark:text-emerald-300 bg-[#124734]/8 dark:bg-emerald-950/40 hover:bg-[#124734]/15"
                 }`}
               >
                 <FileText className="w-3.5 h-3.5" />
-                <span>Proposal B2B</span>
+                <span>Proposal</span>
               </Link>
             </nav>
 
@@ -378,7 +383,7 @@ export const AppNav: React.FC = () => {
                 type="button"
                 data-tour="nav-button-search"
                 onClick={openCommandPalette}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#F3EFE6] dark:bg-[#14221C] text-[#2D3A34] dark:text-emerald-100 hover:bg-[#E5E0D5] text-xs font-medium border border-[#124734]/15 transition-all cursor-pointer"
+                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-[#F3EFE6] dark:bg-[#14221C] text-[#2D3A34] dark:text-emerald-100 hover:bg-[#E5E0D5] text-xs font-medium border border-[#124734]/15 whitespace-nowrap transition-all cursor-pointer"
                 title="Buka Command Palette (Ctrl+K)"
               >
                 <Search className="w-3.5 h-3.5 text-[#124734] dark:text-emerald-400" />
@@ -393,7 +398,7 @@ export const AppNav: React.FC = () => {
                 type="button"
                 data-tour="tour-help-button"
                 onClick={() => startTour(true)}
-                className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full bg-[#124734]/10 dark:bg-emerald-500/15 text-[#124734] dark:text-emerald-300 hover:bg-[#124734]/20 text-xs font-bold border border-[#124734]/20 dark:border-emerald-500/30 transition-all cursor-pointer"
+                className="flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-[#124734]/10 dark:bg-emerald-500/15 text-[#124734] dark:text-emerald-300 hover:bg-[#124734]/20 text-xs font-semibold border border-[#124734]/20 dark:border-emerald-500/30 whitespace-nowrap transition-all cursor-pointer"
                 title="Buka Panduan Interaktif Dashboard"
               >
                 <HelpCircle className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
@@ -405,7 +410,7 @@ export const AppNav: React.FC = () => {
               <ThemeToggle variant="icon" />
 
               {/* Period & Live Sync Status (Desktop) */}
-              <div className="hidden 2xl:flex items-center gap-1.5 pl-2 border-l border-[#124734]/15 text-right">
+              <div className="hidden">{/* Period pill moved to dashboard header */}
                 <span className="text-[11px] font-semibold text-[#183C30] dark:text-emerald-100">
                   {ACTIVE_MEETING_CYCLE.shortLabel}
                 </span>

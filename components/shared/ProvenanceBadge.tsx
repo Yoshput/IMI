@@ -38,11 +38,11 @@ export const ProvenanceBadge: React.FC<ProvenanceBadgeProps> = ({
 
   return (
     <div
-      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[11px] font-medium tracking-tight border bg-surface text-foreground-secondary border-border shadow-2xs ${className}`}
+      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium tracking-tight border bg-surface-secondary/70 text-foreground-secondary border-border/80 whitespace-nowrap shrink-0 ${className}`}
       title={sourceLabel || `Sumber: ${source} · Tanggal: ${date || "Real-Time"} · Sistem Intelijen Terverifikasi`}
     >
-      <span className="w-1.5 h-1.5 rounded-full bg-emerald-700 animate-pulse" />
-      <Database className="w-3 h-3 text-foreground-muted" />
+      <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400 shrink-0" />
+      <Database className="w-3 h-3 text-foreground-muted shrink-0" />
       <span>{getSourceDisplay()}</span>
       {date && <span className="text-foreground-muted">· {date}</span>}
     </div>

@@ -276,7 +276,7 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
                     <FileText className="w-4 h-4 text-[#124734]" />
                     <span>Salin Laporan WA Direksi</span>
                   </span>
-                  <span className="text-[10px] text-[#124734] font-bold">Siklus 8</span>
+                  <span className="text-[10px] text-[#124734] font-bold">Siklus 17</span>
                 </button>
 
                 <button
