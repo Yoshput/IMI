@@ -1,340 +1,207 @@
 "use client";
 
-import React, { useEffect, useState, useMemo } from "react";
-import { Cloud, CloudRain, CloudLightning, Sun, Sunset, Moon, Sunrise } from "lucide-react";
+import React, { useMemo } from "react";
+import type { WeatherCondition } from "./WeatherIcon3D";
 
-type TimePhase = "morning" | "day" | "evening" | "night";
+export type TimePhase = "morning" | "day" | "evening" | "night";
 
-interface WeatherState {
-  tempC: number | null;
-  weatherCode: number | null;
+interface DashboardWeatherSceneProps {
+  phase: TimePhase;
+  condition: WeatherCondition;
   isRaining: boolean;
-  isCloudy: boolean;
-  isThunder: boolean;
-  label: string;
 }
 
-interface BranchCoords {
-  city: string;
-  lat: number;
-  lon: number;
-}
-
-const CITY_COORDS: Record<string, BranchCoords> = {
-  all: { city: "Purwokerto", lat: -7.4244, lon: 109.2302 },
-  purwokerto: { city: "Purwokerto", lat: -7.4244, lon: 109.2302 },
-  purbalingga: { city: "Purbalingga", lat: -7.3881, lon: 109.3639 },
-  cilacap: { city: "Cilacap", lat: -7.7279, lon: 109.0059 },
-  wonosobo: { city: "Wonosobo", lat: -7.3614, lon: 109.9001 },
-  lunar_tegal: { city: "Tegal", lat: -6.8694, lon: 109.1402 },
-};
-
-function getTimePhase(hour: number): TimePhase {
-  if (hour >= 5 && hour < 11) return "morning";
-  if (hour >= 11 && hour < 15) return "day";
-  if (hour >= 15 && hour < 18) return "evening";
-  return "night";
-}
-
-function describeWeatherCode(code: number, phase: TimePhase): string {
-  if (code >= 95) return "Badai Petir";
-  if (code >= 80) return "Hujan Deras";
-  if (code >= 61) return "Hujan";
-  if (code >= 51) return "Gerimis";
-  if (code >= 45) return "Berkabut";
-  if (code >= 3) return "Berawan";
-  if (code >= 1) return "Cerah Berawan";
-  if (phase === "night") return "Malam Cerah";
-  if (phase === "evening") return "Sore Cerah";
-  if (phase === "morning") return "Pagi Cerah";
-  return "Cerah";
-}
-
-function getWibClock(date: Date): { hour: number; timeStr: string } {
-  try {
-    const parts = new Intl.DateTimeFormat("id-ID", {
-      timeZone: "Asia/Jakarta",
-      hour: "2-digit",
-      minute: "2-digit",
-      hour12: false,
-    }).formatToParts(date);
-    const h = parseInt(parts.find((p) => p.type === "hour")?.value || "12", 10);
-    const m = parts.find((p) => p.type === "minute")?.value || "00";
-    return { hour: h === 24 ? 0 : h, timeStr: `${String(h === 24 ? 0 : h).padStart(2, "0")}:${m} WIB` };
-  } catch {
-    return {
-      hour: date.getHours(),
-      timeStr: `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")} WIB`,
-    };
-  }
-}
-
-const SKY_STYLES: Record<
+const PALETTES: Record<
   TimePhase,
   {
-    bg: string;
-    rainBg: string;
+    skyClear: string;
+    skyRain: string;
+    mountainFar: string;
+    mountainMid: string;
+    forestRidge: string;
+    waterTop: string;
+    waterBottom: string;
+    rippleStroke: string;
     sunColor: string;
     sunGlow: string;
-    cloudFill: string;
-    rainCloudFill: string;
-    waveBack: string;
-    waveMid: string;
-    waveFront: string;
+    cloudColor: string;
     birdColor: string;
     hullColor: string;
-    sailColor: string;
+    sailLeft: string;
+    sailRight: string;
+    flagColor: string;
+    scrim: string;
     isDark: boolean;
-    phaseLabel: string;
   }
 > = {
   morning: {
-    bg: "linear-gradient(180deg, #B8DFF5 0%, #DFF1FA 52%, #FDF2DC 100%)",
-    rainBg: "linear-gradient(180deg, #9BB2C4 0%, #C0D0DC 55%, #D8E1E6 100%)",
-    sunColor: "#FFD97D",
-    sunGlow: "rgba(255, 217, 125, 0.45)",
-    cloudFill: "rgba(255, 255, 255, 0.9)",
-    rainCloudFill: "rgba(120, 140, 158, 0.72)",
-    waveBack: "rgba(38, 128, 124, 0.30)",
-    waveMid: "rgba(26, 108, 96, 0.40)",
-    waveFront: "rgba(18, 71, 52, 0.55)",
-    birdColor: "#1E4D3E",
-    hullColor: "#5C3A21",
-    sailColor: "#FFFDF7",
+    skyClear: "linear-gradient(108deg, #EFF5EE 0%, #D4E8E5 42%, #9BC4C9 76%, #6B94A2 100%)",
+    skyRain: "linear-gradient(108deg, #E7EFEC 0%, #C7D7D8 40%, #8CA3AE 74%, #576E7A 100%)",
+    mountainFar: "#9DB5BA",
+    mountainMid: "#6D8F8D",
+    forestRidge: "#3B625D",
+    waterTop: "#7DA7AC",
+    waterBottom: "#2F5E62",
+    rippleStroke: "rgba(255, 255, 255, 0.28)",
+    sunColor: "#FFE28A",
+    sunGlow: "rgba(255, 226, 138, 0.42)",
+    cloudColor: "rgba(255, 255, 255, 0.68)",
+    birdColor: "#2C4D46",
+    hullColor: "#1D4D42",
+    sailLeft: "#FFFDF6",
+    sailRight: "#F6C97E",
+    flagColor: "#C85A32",
+    scrim: "linear-gradient(90deg, rgba(242, 247, 242, 0.90) 0%, rgba(232, 242, 238, 0.62) 34%, rgba(232, 242, 238, 0) 62%)",
     isDark: false,
-    phaseLabel: "Pagi",
   },
   day: {
-    bg: "linear-gradient(180deg, #87CEEE 0%, #C6EAFB 56%, #EEF7F3 100%)",
-    rainBg: "linear-gradient(180deg, #7C95A9 0%, #A9BCCB 58%, #CFDADE 100%)",
+    skyClear: "linear-gradient(108deg, #EAF3EC 0%, #C9E2E6 38%, #83B8C8 74%, #4B839B 100%)",
+    skyRain: "linear-gradient(108deg, #E5EDE9 0%, #C3D3D4 36%, #839AA6 68%, #3B5464 100%)",
+    mountainFar: "#8BA5AC",
+    mountainMid: "#5D7F80",
+    forestRidge: "#2D524F",
+    waterTop: "#6F979F",
+    waterBottom: "#234F5B",
+    rippleStroke: "rgba(255, 255, 255, 0.26)",
     sunColor: "#FFE066",
-    sunGlow: "rgba(255, 224, 102, 0.5)",
-    cloudFill: "rgba(255, 255, 255, 0.92)",
-    rainCloudFill: "rgba(96, 118, 136, 0.78)",
-    waveBack: "rgba(30, 130, 145, 0.30)",
-    waveMid: "rgba(22, 108, 106, 0.42)",
-    waveFront: "rgba(18, 71, 52, 0.56)",
-    birdColor: "#183C30",
-    hullColor: "#6B3F22",
-    sailColor: "#FFFFFF",
+    sunGlow: "rgba(255, 224, 102, 0.38)",
+    cloudColor: "rgba(255, 255, 255, 0.72)",
+    birdColor: "#1F3F38",
+    hullColor: "#18463B",
+    sailLeft: "#FFFDF7",
+    sailRight: "#F5C277",
+    flagColor: "#D15E38",
+    scrim: "linear-gradient(90deg, rgba(236, 244, 239, 0.92) 0%, rgba(226, 238, 235, 0.56) 33%, rgba(226, 238, 235, 0) 60%)",
     isDark: false,
-    phaseLabel: "Siang",
   },
   evening: {
-    bg: "linear-gradient(180deg, #7D89B8 0%, #E7A283 48%, #F8D49B 100%)",
-    rainBg: "linear-gradient(180deg, #5F6B83 0%, #8C92A4 55%, #B8B5B8 100%)",
-    sunColor: "#FFB347",
-    sunGlow: "rgba(255, 145, 77, 0.52)",
-    cloudFill: "rgba(255, 232, 214, 0.85)",
-    rainCloudFill: "rgba(86, 94, 112, 0.78)",
-    waveBack: "rgba(155, 92, 72, 0.32)",
-    waveMid: "rgba(68, 82, 92, 0.44)",
-    waveFront: "rgba(18, 56, 48, 0.62)",
-    birdColor: "#2C2838",
-    hullColor: "#402414",
-    sailColor: "#FFEBD2",
+    skyClear: "linear-gradient(108deg, #F6EFE6 0%, #EED0B5 38%, #C98D7A 72%, #525978 100%)",
+    skyRain: "linear-gradient(108deg, #EAE8E6 0%, #C7C6CC 38%, #7F8293 72%, #3B4254 100%)",
+    mountainFar: "#9D8B8E",
+    mountainMid: "#66636E",
+    forestRidge: "#364446",
+    waterTop: "#898891",
+    waterBottom: "#293E47",
+    rippleStroke: "rgba(255, 232, 200, 0.26)",
+    sunColor: "#FFB562",
+    sunGlow: "rgba(255, 160, 90, 0.45)",
+    cloudColor: "rgba(255, 235, 215, 0.62)",
+    birdColor: "#2C2935",
+    hullColor: "#2A241E",
+    sailLeft: "#FFEED4",
+    sailRight: "#F3A960",
+    flagColor: "#C85032",
+    scrim: "linear-gradient(90deg, rgba(248, 242, 233, 0.92) 0%, rgba(244, 228, 212, 0.56) 33%, rgba(244, 228, 212, 0) 60%)",
     isDark: false,
-    phaseLabel: "Sore",
   },
   night: {
-    bg: "linear-gradient(180deg, #0D1B2A 0%, #132C33 58%, #124734 100%)",
-    rainBg: "linear-gradient(180deg, #0C1520 0%, #1A2836 58%, #213734 100%)",
+    skyClear: "linear-gradient(108deg, #0D1D22 0%, #143235 42%, #193D47 74%, #0C1F2B 100%)",
+    skyRain: "linear-gradient(108deg, #0B151B 0%, #13252C 42%, #1A2D38 74%, #0D1922 100%)",
+    mountainFar: "#1F3B42",
+    mountainMid: "#152E31",
+    forestRidge: "#0D2120",
+    waterTop: "#1C434B",
+    waterBottom: "#0A1E24",
+    rippleStroke: "rgba(200, 230, 235, 0.2)",
     sunColor: "#F6F1D5",
-    sunGlow: "rgba(246, 241, 213, 0.32)",
-    cloudFill: "rgba(160, 185, 200, 0.25)",
-    rainCloudFill: "rgba(68, 82, 96, 0.58)",
-    waveBack: "rgba(20, 90, 82, 0.35)",
-    waveMid: "rgba(14, 62, 54, 0.52)",
-    waveFront: "rgba(8, 36, 30, 0.74)",
-    birdColor: "rgba(220, 235, 230, 0.65)",
-    hullColor: "#2C1E14",
-    sailColor: "#DCE4E8",
+    sunGlow: "rgba(246, 241, 213, 0.28)",
+    cloudColor: "rgba(150, 180, 195, 0.22)",
+    birdColor: "rgba(215, 232, 230, 0.55)",
+    hullColor: "#142622",
+    sailLeft: "#DDE6EA",
+    sailRight: "#C9A86C",
+    flagColor: "#D16944",
+    scrim: "linear-gradient(90deg, rgba(10, 24, 26, 0.85) 0%, rgba(12, 28, 30, 0.48) 38%, rgba(12, 28, 30, 0) 68%)",
     isDark: true,
-    phaseLabel: "Malam",
   },
 };
 
 const STARS = [
-  { x: 110, y: 24, r: 1.4, d: "0s" },
-  { x: 240, y: 42, r: 1.2, d: "0.7s" },
-  { x: 380, y: 18, r: 1.6, d: "1.4s" },
-  { x: 520, y: 38, r: 1.1, d: "0.3s" },
-  { x: 640, y: 26, r: 1.5, d: "1.8s" },
-  { x: 760, y: 48, r: 1.2, d: "0.9s" },
-  { x: 880, y: 20, r: 1.7, d: "0.5s" },
-  { x: 960, y: 44, r: 1.1, d: "1.2s" },
-  { x: 1080, y: 30, r: 1.5, d: "2.1s" },
-  { x: 1160, y: 52, r: 1.2, d: "0.4s" },
-  { x: 310, y: 66, r: 1.0, d: "1.6s" },
-  { x: 700, y: 68, r: 1.3, d: "0.2s" },
-  { x: 990, y: 74, r: 1.1, d: "1.9s" },
+  { x: 260, y: 26, r: 1.3, d: "0s" },
+  { x: 390, y: 18, r: 1.5, d: "0.7s" },
+  { x: 520, y: 38, r: 1.1, d: "1.3s" },
+  { x: 640, y: 24, r: 1.6, d: "0.4s" },
+  { x: 760, y: 46, r: 1.2, d: "1.6s" },
+  { x: 870, y: 20, r: 1.5, d: "0.9s" },
+  { x: 960, y: 50, r: 1.1, d: "0.2s" },
+  { x: 1080, y: 28, r: 1.4, d: "1.9s" },
+  { x: 460, y: 60, r: 1.0, d: "1.1s" },
+  { x: 700, y: 62, r: 1.2, d: "2.1s" },
 ];
 
-const RAIN_DROPS = Array.from({ length: 28 }, (_, i) => ({
-  x: (i * 46 + (i % 3) * 14) % 1200,
-  y: (i * 23) % 110,
-  len: 14 + (i % 4) * 4,
-  dur: 0.75 + (i % 5) * 0.12,
-  delay: (i % 7) * 0.14,
+const RAIN_FRONT = Array.from({ length: 42 }, (_, i) => ({
+  x: (i * 31 + (i % 5) * 9) % 1240,
+  y: (i * 19) % 180,
+  len: 18 + (i % 4) * 6,
+  dur: 0.72 + (i % 5) * 0.1,
+  delay: (i % 9) * 0.11,
 }));
 
-export function WeatherStatusBadge({ branchKey = "all" }: { branchKey?: string }) {
-  const [clock, setClock] = useState<{ hour: number; timeStr: string }>(() => getWibClock(new Date()));
-  const [weather, setWeather] = useState<WeatherState>({
-    tempC: null,
-    weatherCode: null,
-    isRaining: false,
-    isCloudy: false,
-    isThunder: false,
-    label: "Cerah",
-  });
+const RAIN_BACK = Array.from({ length: 28 }, (_, i) => ({
+  x: (i * 45 + 17) % 1240,
+  y: (i * 29) % 180,
+  len: 12 + (i % 3) * 4,
+  dur: 1.05 + (i % 4) * 0.14,
+  delay: (i % 6) * 0.16,
+}));
 
-  useEffect(() => {
-    const updateClock = () => setClock(getWibClock(new Date()));
-    const interval = setInterval(updateClock, 30000);
-    return () => clearInterval(interval);
-  }, []);
+const WATER_RIPPLES = [
+  { cx: 430, cy: 204, rx: 14, ry: 2.5, d: "0s" },
+  { cx: 590, cy: 212, rx: 11, ry: 2.2, d: "0.8s" },
+  { cx: 745, cy: 206, rx: 16, ry: 2.8, d: "1.5s" },
+  { cx: 880, cy: 218, rx: 12, ry: 2.4, d: "0.4s" },
+  { cx: 650, cy: 224, rx: 18, ry: 3.0, d: "1.1s" },
+];
 
-  const coords = CITY_COORDS[branchKey] || CITY_COORDS.all;
-  const phase = getTimePhase(clock.hour);
-
-  useEffect(() => {
-    let active = true;
-    const url = `https://api.open-meteo.com/v1/forecast?latitude=${coords.lat}&longitude=${coords.lon}&current=temperature_2m,weather_code&timezone=Asia%2FJakarta`;
-    fetch(url)
-      .then((r) => r.json())
-      .then((data) => {
-        if (!active || !data?.current) return;
-        const code = Number(data.current.weather_code ?? 0);
-        const temp = Math.round(Number(data.current.temperature_2m ?? 0));
-        setWeather({
-          tempC: Number.isFinite(temp) ? temp : null,
-          weatherCode: code,
-          isRaining: code >= 51,
-          isCloudy: code >= 2,
-          isThunder: code >= 95,
-          label: describeWeatherCode(code, phase),
-        });
-      })
-      .catch(() => {
-        if (!active) return;
-        setWeather((prev) => ({ ...prev, label: describeWeatherCode(0, phase) }));
-      });
-    return () => {
-      active = false;
-    };
-  }, [coords.lat, coords.lon, phase]);
-
-  const Icon = weather.isThunder
-    ? CloudLightning
-    : weather.isRaining
-    ? CloudRain
-    : weather.isCloudy
-    ? Cloud
-    : phase === "night"
-    ? Moon
-    : phase === "evening"
-    ? Sunset
-    : phase === "morning"
-    ? Sunrise
-    : Sun;
-
-  const isDarkScene = SKY_STYLES[phase].isDark;
-
-  return (
-    <span
-      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap backdrop-blur-md border transition-colors ${
-        isDarkScene
-          ? "bg-white/12 text-emerald-50 border-white/20"
-          : "bg-white/75 text-[#183C30] border-[#124734]/15"
-      }`}
-      title={`Cuaca live ${coords.city}`}
-    >
-      <Icon
-        className={`w-3.5 h-3.5 shrink-0 ${
-          weather.isRaining
-            ? "text-sky-600 dark:text-sky-300"
-            : isDarkScene
-            ? "text-amber-200"
-            : "text-amber-500"
-        }`}
-      />
-      <span>{coords.city}</span>
-      <span className="opacity-50">·</span>
-      <span>{weather.label}</span>
-      {weather.tempC !== null && (
-        <>
-          <span className="opacity-50">·</span>
-          <span className="tabular-nums">{weather.tempC}°C</span>
-        </>
-      )}
-      <span className="opacity-50 hidden sm:inline">·</span>
-      <span className="tabular-nums hidden sm:inline opacity-85">{clock.timeStr}</span>
-    </span>
-  );
-}
-
-export function DashboardWeatherScene({
-  branchKey = "all",
-  onSceneTone,
-}: {
-  branchKey?: string;
-  onSceneTone?: (isDark: boolean) => void;
-}) {
-  const [clock, setClock] = useState<{ hour: number; timeStr: string }>(() => getWibClock(new Date()));
-  const [isRaining, setIsRaining] = useState(false);
-
-  useEffect(() => {
-    const updateClock = () => setClock(getWibClock(new Date()));
-    const interval = setInterval(updateClock, 30000);
-    return () => clearInterval(interval);
-  }, []);
-
-  const coords = CITY_COORDS[branchKey] || CITY_COORDS.all;
-  const phase = getTimePhase(clock.hour);
-  const style = SKY_STYLES[phase];
-
-  useEffect(() => {
-    onSceneTone?.(style.isDark);
-  }, [style.isDark, onSceneTone]);
-
-  useEffect(() => {
-    let active = true;
-    const url = `https://api.open-meteo.com/v1/forecast?latitude=${coords.lat}&longitude=${coords.lon}&current=weather_code&timezone=Asia%2FJakarta`;
-    fetch(url)
-      .then((r) => r.json())
-      .then((data) => {
-        if (!active || !data?.current) return;
-        const code = Number(data.current.weather_code ?? 0);
-        setIsRaining(code >= 51);
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, [coords.lat, coords.lon]);
+export const DashboardWeatherScene: React.FC<DashboardWeatherSceneProps> = ({
+  phase,
+  condition,
+  isRaining,
+}) => {
+  const palette = PALETTES[phase];
+  const uid = React.useId().replace(/:/g, "");
 
   const sunPos = useMemo(() => {
-    if (phase === "morning") return { x: 960, y: 74 };
-    if (phase === "day") return { x: 920, y: 46 };
-    if (phase === "evening") return { x: 980, y: 96 };
-    return { x: 990, y: 46 };
+    if (phase === "morning") return { x: 640, y: 74 };
+    if (phase === "day") return { x: 660, y: 50 };
+    if (phase === "evening") return { x: 690, y: 92 };
+    return { x: 710, y: 48 };
   }, [phase]);
 
-  const cloudColor = isRaining ? style.rainCloudFill : style.cloudFill;
+  // Subtle jagged pine-tree treeline silhouette matching the serene lake forest look
+  const forestPath =
+    "M0,180 L380,180 L405,172 L420,176 L432,164 L444,174 L455,160 L468,172 L480,158 L492,168 L508,154 L522,166 L535,148 L548,162 L560,150 L574,162 L586,144 L600,158 L612,146 L626,158 L640,140 L654,154 L668,136 L682,150 L696,134 L710,148 L724,132 L738,144 L752,126 L768,140 L784,122 L800,136 L816,120 L832,134 L848,118 L864,132 L880,120 L896,134 L912,122 L928,136 L944,124 L960,138 L978,126 L996,140 L1014,128 L1032,140 L1050,126 L1068,138 L1088,124 L1106,136 L1126,122 L1146,134 L1168,124 L1186,132 L1200,128 L1200,180 Z";
 
   return (
     <div
       aria-hidden="true"
       className="pointer-events-none absolute inset-0 overflow-hidden"
-      style={{ background: isRaining ? style.rainBg : style.bg }}
+      style={{ background: isRaining ? palette.skyRain : palette.skyClear }}
     >
       <svg
-        viewBox="0 0 1200 200"
+        viewBox="0 0 1200 240"
         preserveAspectRatio="xMidYMax slice"
         className="absolute inset-0 w-full h-full"
       >
-        {/* Night twinkling stars */}
+        <defs>
+          <linearGradient id={`water-${uid}`} x1="0" y1="176" x2="0" y2="240" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor={palette.waterTop} stopOpacity="0.62" />
+            <stop offset="100%" stopColor={palette.waterBottom} stopOpacity="0.9" />
+          </linearGradient>
+          <linearGradient id={`mist-${uid}`} x1="0" y1="115" x2="0" y2="180" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor={palette.isDark ? "#19363A" : "#DCE7E6"} stopOpacity="0" />
+            <stop offset="100%" stopColor={palette.isDark ? "#19363A" : "#DCE7E6"} stopOpacity="0.58" />
+          </linearGradient>
+          <linearGradient id={`storm-${uid}`} x1="0" y1="0" x2="0" y2="95" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor={palette.isDark ? "#0A141C" : "#445864"} stopOpacity="0.62" />
+            <stop offset="100%" stopColor={palette.isDark ? "#0A141C" : "#445864"} stopOpacity="0" />
+          </linearGradient>
+        </defs>
+
+        {/* Moody overcast rain band at top when raining */}
+        {isRaining && <rect x="0" y="0" width="1200" height="105" fill={`url(#storm-${uid})`} />}
+
+        {/* Twinkling stars on clear nights */}
         {phase === "night" &&
           !isRaining &&
           STARS.map((s, idx) => (
@@ -349,133 +216,177 @@ export function DashboardWeatherScene({
             />
           ))}
 
-        {/* Sun or Crescent Moon */}
-        <g>
-          <circle
-            cx={sunPos.x}
-            cy={sunPos.y}
-            r={phase === "night" ? 42 : 52}
-            fill={style.sunGlow}
-            className="scene-sun-glow"
-          />
-          {phase === "night" ? (
-            <path
-              d={`M ${sunPos.x + 8} ${sunPos.y - 20} A 20 20 0 1 0 ${sunPos.x + 8} ${sunPos.y + 20} A 16 16 0 1 1 ${sunPos.x + 8} ${sunPos.y - 20} Z`}
-              fill={style.sunColor}
+        {/* Sun / Crescent Moon */}
+        {(!isRaining || phase === "night") && (
+          <g opacity={isRaining ? 0.35 : 1}>
+            <circle
+              cx={sunPos.x}
+              cy={sunPos.y}
+              r={phase === "night" ? 38 : 54}
+              fill={palette.sunGlow}
+              className="scene-sun-glow"
             />
-          ) : (
-            <circle cx={sunPos.x} cy={sunPos.y} r={phase === "evening" ? 26 : 22} fill={style.sunColor} />
-          )}
+            {phase === "night" ? (
+              <path
+                d={`M ${sunPos.x + 8} ${sunPos.y - 18} A 18 18 0 1 0 ${sunPos.x + 8} ${sunPos.y + 18} A 14.5 14.5 0 1 1 ${sunPos.x + 8} ${sunPos.y - 18} Z`}
+                fill={palette.sunColor}
+              />
+            ) : (
+              <circle cx={sunPos.x} cy={sunPos.y} r={22} fill={palette.sunColor} />
+            )}
+          </g>
+        )}
+
+        {/* Back layer soft atmospheric rain */}
+        {isRaining && (
+          <g stroke="rgba(220, 236, 246, 0.28)" strokeWidth="1" strokeLinecap="round">
+            {RAIN_BACK.map((d, idx) => (
+              <line
+                key={idx}
+                x1={d.x}
+                y1={d.y}
+                x2={d.x - 6}
+                y2={d.y + d.len}
+                className="scene-rain-drop"
+                style={{ animationDuration: `${d.dur}s`, animationDelay: `${d.delay}s` }}
+              />
+            ))}
+          </g>
+        )}
+
+        {/* Soft drifting clouds */}
+        <g className="scene-cloud-slow" fill={palette.cloudColor} opacity={isRaining ? 0.55 : 0.72}>
+          <path d="M260 64 Q282 40 318 46 Q338 22 378 36 Q412 32 424 58 Q444 62 436 78 L248 78 Q242 66 260 64 Z" />
+          <path d="M720 48 Q744 26 782 34 Q808 12 850 28 Q882 26 894 50 Q916 54 908 68 L708 68 Q702 52 720 48 Z" />
         </g>
 
-        {/* Drifting clouds */}
-        <g className="scene-cloud-slow" fill={cloudColor}>
-          <path d="M120 62 Q132 42 156 48 Q168 32 194 42 Q216 40 222 58 Q236 62 230 74 L112 74 Q108 64 120 62 Z" />
-          <path d="M740 50 Q754 32 778 38 Q792 22 818 32 Q842 30 850 48 Q864 52 858 64 L732 64 Q728 52 740 50 Z" />
-        </g>
-        <g className="scene-cloud-fast" fill={cloudColor} opacity={isRaining ? 0.92 : 0.72}>
-          <path d="M460 72 Q472 56 492 60 Q506 46 528 54 Q546 52 552 68 Q562 72 558 82 L454 82 Q450 74 460 72 Z" />
-          <path d="M1020 76 Q1032 62 1052 66 Q1064 52 1086 60 Q1104 58 1110 72 Q1120 76 1116 86 L1014 86 Q1010 78 1020 76 Z" />
-        </g>
+        {/* Flying birds flock (when calm / not raining) */}
+        {!isRaining && (
+          <g className="scene-birds" stroke={palette.birdColor} strokeWidth="2" fill="none" strokeLinecap="round">
+            <g transform="translate(650, 74)" className="scene-bird-flap">
+              <path d="M-8 2 Q-4 -4 0 0 Q4 -4 8 2" />
+            </g>
+            <g transform="translate(674, 62)" className="scene-bird-flap" style={{ animationDelay: "0.35s" }}>
+              <path d="M-6 2 Q-3 -3 0 0 Q3 -3 6 2" />
+            </g>
+            <g transform="translate(694, 78)" className="scene-bird-flap" style={{ animationDelay: "0.7s" }}>
+              <path d="M-7 2 Q-3.5 -3.5 0 0 Q3.5 -3.5 7 2" />
+            </g>
+          </g>
+        )}
 
-        {/* Flying birds flock */}
-        <g className="scene-birds" stroke={style.birdColor} strokeWidth="2" fill="none" strokeLinecap="round">
-          <g transform="translate(680, 56)" className="scene-bird-flap">
-            <path d="M-8 2 Q-4 -4 0 0 Q4 -4 8 2" />
-          </g>
-          <g transform="translate(706, 44)" className="scene-bird-flap" style={{ animationDelay: "0.35s" }}>
-            <path d="M-6 2 Q-3 -3 0 0 Q3 -3 6 2" />
-          </g>
-          <g transform="translate(724, 62)" className="scene-bird-flap" style={{ animationDelay: "0.65s" }}>
-            <path d="M-7 2 Q-3.5 -3.5 0 0 Q3.5 -3.5 7 2" />
-          </g>
-        </g>
-
-        {/* Distant rolling island hills on right */}
+        {/* Far misty mountain range */}
         <path
-          d="M720 158 Q810 128 900 144 Q980 124 1070 142 Q1140 130 1200 148 L1200 200 L720 200 Z"
-          fill={style.isDark ? "rgba(14, 48, 38, 0.72)" : "rgba(18, 71, 52, 0.16)"}
+          d="M210 180 L365 98 Q420 74 468 94 L560 128 Q610 100 660 120 L775 76 Q818 58 865 82 L980 132 L1120 88 L1200 112 L1200 180 Z"
+          fill={palette.mountainFar}
+          opacity={isRaining ? 0.56 : 0.48}
         />
 
-        {/* Animated back wave */}
-        <g className="scene-wave-slow">
-          <path
-            d="M-100 154 Q25 144 150 154 T400 154 T650 154 T900 154 T1150 154 T1400 154 L1400 210 L-100 210 Z"
-            fill={style.waveBack}
-          />
+        {/* Soft valley mist */}
+        <rect x="0" y="115" width="1200" height="65" fill={`url(#mist-${uid})`} />
+
+        {/* Mid mountain slope */}
+        <path
+          d="M320 180 Q445 112 565 138 Q680 96 805 126 Q915 86 1055 118 Q1135 98 1200 116 L1200 180 Z"
+          fill={palette.mountainMid}
+          opacity={isRaining ? 0.72 : 0.65}
+        />
+
+        {/* Pine forest ridgeline */}
+        <path d={forestPath} fill={palette.forestRidge} opacity={isRaining ? 0.85 : 0.82} />
+
+        {/* Calm reflective lake / sea surface */}
+        <rect x="0" y="176" width="1200" height="64" fill={`url(#water-${uid})`} />
+
+        {/* Subtle horizontal shimmering water lines */}
+        <g stroke={palette.rippleStroke} strokeWidth="1.2" strokeLinecap="round" className="scene-wave-slow">
+          <line x1="280" y1="186" x2="395" y2="186" />
+          <line x1="505" y1="192" x2="640" y2="192" />
+          <line x1="720" y1="188" x2="860" y2="188" />
+          <line x1="420" y1="205" x2="545" y2="205" />
+          <line x1="880" y1="202" x2="1020" y2="202" />
+          <line x1="600" y1="219" x2="770" y2="219" />
+          <line x1="340" y1="226" x2="470" y2="226" />
         </g>
 
-        {/* Animated sailing boat */}
+        {/* Raindrop concentric ripples on lake surface */}
+        {isRaining && (
+          <g fill="none" stroke="rgba(255, 255, 255, 0.42)" strokeWidth="1.1">
+            {WATER_RIPPLES.map((r, i) => (
+              <ellipse
+                key={i}
+                cx={r.cx}
+                cy={r.cy}
+                rx={r.rx}
+                ry={r.ry}
+                className="scene-ripple-ring"
+                style={{ animationDelay: r.d }}
+              />
+            ))}
+          </g>
+        )}
+
+        {/* Graceful animated sailboat with reflection */}
         <g className="scene-boat-sail">
-          <g className="scene-boat-bob" transform="translate(880, 144)">
-            {/* Subtle reflection */}
-            <ellipse cx="0" cy="21" rx="28" ry="3.5" fill="rgba(255,255,255,0.18)" />
+          <g className="scene-boat-bob">
+            {/* Soft water reflection */}
+            <g opacity="0.24" transform="translate(0, 38) scale(1, -0.55)">
+              <path d="M-24 6 L26 6 L18 16 L-18 16 Z" fill="#FFFFFF" />
+              <path d="M1 -30 L21 3 L1 3 Z" fill={palette.sailLeft} />
+              <path d="M-1 -23 L-17 3 L-1 3 Z" fill={palette.sailRight} />
+            </g>
+
+            {/* Water line highlight under hull */}
+            <line x1="-26" y1="18" x2="28" y2="18" stroke="rgba(255,255,255,0.45)" strokeWidth="1.2" strokeLinecap="round" />
+
             {/* Hull */}
-            <path d="M-26 6 L28 6 L19 17 L-19 17 Z" fill={style.hullColor} />
-            {/* Hull stripe */}
-            <path d="M-22 10 L24 10" stroke="#C88A35" strokeWidth="1.6" />
+            <path d="M-24 6 L27 6 L19 16.5 L-18 16.5 Z" fill={palette.hullColor} />
+            {/* Hull gold trim */}
+            <path d="M-21 10 L23 10" stroke="#E5B66E" strokeWidth="1.6" strokeLinecap="round" />
             {/* Mast */}
-            <line x1="0" y1="6" x2="0" y2="-32" stroke={style.hullColor} strokeWidth="2" />
-            {/* Main sail */}
-            <path d="M2 -29 L23 3 L2 3 Z" fill={style.sailColor} />
-            {/* Front jib sail */}
-            <path d="M-2 -22 L-19 3 L-2 3 Z" fill={style.sailColor} opacity="0.88" />
-            {/* Tiny emerald pennant flag */}
-            <path d="M0 -32 L9 -29 L0 -26 Z" fill="#C88A35" />
-            {/* Warm lantern glow at night */}
+            <line x1="0" y1="6" x2="0" y2="-33" stroke={palette.hullColor} strokeWidth="1.9" />
+            {/* Main white sail */}
+            <path d="M2 -30 L22 3 L2 3 Z" fill={palette.sailLeft} />
+            {/* Front warm-gold sail */}
+            <path d="M-2 -24 L-18 3 L-2 3 Z" fill={palette.sailRight} />
+            {/* Pennant flag */}
+            <path d="M0 -33 L10 -30 L0 -27 Z" fill={palette.flagColor} />
+
+            {/* Night glowing cabin lantern */}
             {phase === "night" && (
               <>
-                <circle cx="14" cy="4" r="5" fill="rgba(255, 200, 90, 0.35)" />
-                <circle cx="14" cy="4" r="2" fill="#FFD166" />
+                <circle cx="13" cy="4" r="7" fill="rgba(255, 209, 102, 0.35)" />
+                <circle cx="13" cy="4" r="2.2" fill="#FFD166" />
               </>
             )}
           </g>
         </g>
 
-        {/* Animated mid & front waves */}
-        <g className="scene-wave-mid">
-          <path
-            d="M-120 166 Q10 156 140 166 T400 166 T660 166 T920 166 T1180 166 T1440 166 L1440 215 L-120 215 Z"
-            fill={style.waveMid}
-          />
-        </g>
-        <g className="scene-wave-fast">
-          <path
-            d="M-140 180 Q0 172 140 180 T420 180 T700 180 T980 180 T1260 180 L1260 220 L-140 220 Z"
-            fill={style.waveFront}
-          />
-        </g>
-
-        {/* Animated Rain Streaks when raining */}
+        {/* Foreground crisp animated rain streaks */}
         {isRaining && (
-          <g stroke="rgba(220, 240, 255, 0.65)" strokeWidth="1.4" strokeLinecap="round">
-            {RAIN_DROPS.map((d, idx) => (
+          <g stroke="rgba(235, 245, 252, 0.58)" strokeWidth="1.45" strokeLinecap="round">
+            {RAIN_FRONT.map((d, idx) => (
               <line
                 key={idx}
                 x1={d.x}
                 y1={d.y}
-                x2={d.x - 5}
+                x2={d.x - 8}
                 y2={d.y + d.len}
                 className="scene-rain-drop"
-                style={{
-                  animationDuration: `${d.dur}s`,
-                  animationDelay: `${d.delay}s`,
-                }}
+                style={{ animationDuration: `${d.dur}s`, animationDelay: `${d.delay}s` }}
               />
             ))}
           </g>
         )}
+
+        {/* Subtle lightning flash tint during thunderstorm */}
+        {condition === "thunder" && (
+          <rect x="0" y="0" width="1200" height="240" fill="rgba(255,255,255,0.22)" className="scene-lightning" />
+        )}
       </svg>
 
-      {/* Soft readability scrim on the left so text stays razor crisp */}
-      <div
-        className="absolute inset-0"
-        style={{
-          background: style.isDark
-            ? "linear-gradient(90deg, rgba(10, 24, 20, 0.78) 0%, rgba(10, 24, 20, 0.52) 48%, rgba(10, 24, 20, 0.08) 100%)"
-            : "linear-gradient(90deg, rgba(255, 253, 248, 0.88) 0%, rgba(255, 253, 248, 0.62) 45%, rgba(255, 253, 248, 0.06) 100%)",
-        }}
-      />
+      {/* Readability left scrim so title & CTA always pop cleanly */}
+      <div className="absolute inset-0" style={{ background: palette.scrim }} />
     </div>
   );
-}
+};

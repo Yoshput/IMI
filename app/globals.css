@@ -215,13 +215,37 @@ body {
 }
 
 @keyframes scene-boat-sail {
-  0% { transform: translateX(260px); }
-  100% { transform: translateX(-260px); }
+  0% { transform: translateX(-80px); }
+  100% { transform: translateX(40px); }
 }
 
 @keyframes scene-boat-bob {
-  0%, 100% { transform: translate(880px, 144px) rotate(-1.6deg); }
-  50% { transform: translate(880px, 140px) rotate(1.8deg); }
+  0%, 100% { transform: translate(760px, 166px) rotate(-1.5deg); }
+  50% { transform: translate(760px, 162px) rotate(1.6deg); }
+}
+
+@keyframes scene-ripple-ring {
+  0% { transform: scale(0.4); opacity: 0.7; }
+  100% { transform: scale(1.65); opacity: 0; }
+}
+
+@keyframes weather-icon-float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-2.5px); }
+}
+
+@keyframes icon-rain-drop {
+  0% { transform: translateY(-2px); opacity: 0.35; }
+  50% { opacity: 1; }
+  100% { transform: translateY(4px); opacity: 0.25; }
+}
+
+@keyframes scene-lightning {
+  0%, 92%, 100% { opacity: 0; }
+  93% { opacity: 0.7; }
+  94.5% { opacity: 0.1; }
+  96% { opacity: 0.55; }
+  98% { opacity: 0; }
 }
 
 @keyframes scene-wave-drift {
@@ -259,6 +283,10 @@ body {
 .scene-star { animation: scene-star-twinkle 3s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
 .scene-sun-glow { animation: scene-sun-pulse 6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
 .scene-rain-drop { animation: scene-rain-fall 0.9s linear infinite; }
+.scene-ripple-ring { animation: scene-ripple-ring 2.2s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+.weather-icon-float { animation: weather-icon-float 3.8s ease-in-out infinite; }
+.icon-rain-drop { animation: icon-rain-drop 1.4s ease-in-out infinite; }
+.scene-lightning { animation: scene-lightning 9s linear infinite; }
 
 @media (prefers-reduced-motion: reduce) {
   .scene-cloud-slow,
@@ -272,7 +300,11 @@ body {
   .scene-wave-fast,
   .scene-star,
   .scene-sun-glow,
-  .scene-rain-drop {
+  .scene-rain-drop,
+  .scene-ripple-ring,
+  .weather-icon-float,
+  .icon-rain-drop,
+  .scene-lightning {
     animation: none !important;
   }
 }

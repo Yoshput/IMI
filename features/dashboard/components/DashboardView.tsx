@@ -484,7 +484,19 @@ export const DashboardView: React.FC = () => {
         <PicSubmissionBanner />
 
         {/* Headline KPIs */}
-        <KpiMetricGroup metrics={branchDashboardData.metrics} />
+        <KpiMetricGroup
+          metrics={branchDashboardData.metrics}
+          cycleTitle={
+            selectedBranchId === "all"
+              ? "Metrik Kunci & Provenance · Siklus 17 (8-14 Des 2026)"
+              : `Metrik Cabang & Provenance · ${branchDashboardData.branchTitle || selectedBranchMeta.city} (Siklus 14 · 17-23 Nov 2026)`
+          }
+          comparisonTitle={
+            selectedBranchId === "all"
+              ? "Komparasi vs Siklus 16 · Cutoff 2026-12-14"
+              : "Data cabang per cutoff 2026-11-23"
+          }
+        />
 
         {/* Resume Kunjungan Web Photobooth & Nomor Antrian Online (Permintaan Rapat Besok) */}
         <WebPhotoboothAndQueueResume />
