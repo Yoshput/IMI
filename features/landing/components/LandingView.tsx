@@ -70,7 +70,7 @@ const INITIAL_BRANCHES: BranchData[] = [
     followersFormatted: '232.4K',
     reelsCount: 18,
     storyPace: '4-6 Story/Hari',
-    picName: 'Rian & Nabila',
+    picName: 'Ilya & Nuha',
     picCount: 2,
     engagementRate: '9.2%',
     growth: '+1.850 minggu ini',
@@ -85,7 +85,7 @@ const INITIAL_BRANCHES: BranchData[] = [
     followersFormatted: '28.4K',
     reelsCount: 7,
     storyPace: '3-4 Story/Hari',
-    picName: 'Fani',
+    picName: 'Dinda',
     picCount: 1,
     engagementRate: '7.8%',
     growth: '+210 minggu ini',
@@ -100,7 +100,7 @@ const INITIAL_BRANCHES: BranchData[] = [
     followersFormatted: '36.1K',
     reelsCount: 6,
     storyPace: '3-4 Story/Hari',
-    picName: 'Dimas',
+    picName: 'Intan',
     picCount: 1,
     engagementRate: '8.1%',
     growth: '+240 minggu ini',
@@ -115,7 +115,7 @@ const INITIAL_BRANCHES: BranchData[] = [
     followersFormatted: '21.9K',
     reelsCount: 5,
     storyPace: '2-3 Story/Hari',
-    picName: 'Anisa',
+    picName: 'Izza',
     picCount: 1,
     engagementRate: '8.6%',
     growth: '+112 minggu ini',
@@ -130,7 +130,7 @@ const INITIAL_BRANCHES: BranchData[] = [
     followersFormatted: '25.3K',
     reelsCount: 4,
     storyPace: '3 Story/Hari',
-    picName: 'Yoga',
+    picName: 'Amanda',
     picCount: 1,
     engagementRate: '8.9%',
     growth: '+100 minggu ini',
@@ -175,18 +175,29 @@ export function LandingView() {
   const [branches, setBranches] = useState<BranchData[]>(INITIAL_BRANCHES);
   const [isLoadingLive, setIsLoadingLive] = useState<boolean>(true);
 
-  // Initial load preference
+  // Auto-redirect returning users directly to /dashboard (unless ?home=1 or ?landing=1)
   useEffect(() => {
     try {
-      const saved = localStorage.getItem('isy_active_branch');
-      if (saved && INITIAL_BRANCHES.some((b) => b.id === saved)) {
-        setSelectedBranchId(saved);
-        setLauncherBranch(saved);
+      const params = new URLSearchParams(window.location.search);
+      const stayOnLanding = params.get('home') === '1' || params.get('landing') === '1';
+      const savedBranch = localStorage.getItem('isy_active_branch');
+      const isReturning =
+        localStorage.getItem('isy_workspace_auth') === 'true' || Boolean(savedBranch);
+
+      if (!stayOnLanding && isReturning) {
+        const branchQuery = savedBranch && savedBranch !== 'all' ? `?branch=${savedBranch}` : '?branch=all';
+        router.replace(`/dashboard${branchQuery}`);
+        return;
+      }
+
+      if (savedBranch && INITIAL_BRANCHES.some((b) => b.id === savedBranch)) {
+        setSelectedBranchId(savedBranch);
+        setLauncherBranch(savedBranch);
       }
     } catch {
       // LocalStorage not available
     }
-  }, []);
+  }, [router]);
 
   // Dynamic live sync from Google Sheets and Instagram endpoints
   useEffect(() => {
@@ -664,11 +675,11 @@ export function LandingView() {
                         </span>
                         <div className="space-y-3">
                           {[
-                            { name: 'Purwokerto (Rian & Nabila)', rate: 100 },
-                            { name: 'Purbalingga (Fani)', rate: 86 },
-                            { name: 'Cilacap (Dimas)', rate: 100 },
-                            { name: 'Wonosobo (Anisa)', rate: 80 },
-                            { name: 'Lunar Tegal (Yoga)', rate: 100 },
+                            { name: 'Purwokerto (Ilya & Nuha)', rate: 100 },
+                            { name: 'Purbalingga (Dinda)', rate: 86 },
+                            { name: 'Cilacap (Intan)', rate: 100 },
+                            { name: 'Wonosobo (Izza)', rate: 80 },
+                            { name: 'Lunar Tegal (Amanda)', rate: 100 },
                           ].map((item) => (
                             <div key={item.name} className="space-y-1">
                               <div className="flex justify-between text-xs text-[#2D3A34]">
@@ -1129,12 +1140,12 @@ export function LandingView() {
                   {/* Interactive Checklist Simulation */}
                   <div className="mt-4 space-y-2">
                     {[
-                      { id: 'rian', name: 'Rian (PWT Pusat)', task: 'Rekap Story & Lensa' },
-                      { id: 'nabila', name: 'Nabila (PWT Pusat)', task: 'Jadwal Reels Baru' },
-                      { id: 'fani', name: 'Fani (Purbalingga)', task: 'Story Promo Pelajar' },
-                      { id: 'dimas', name: 'Dimas (Cilacap)', task: 'Follow-up Leads WA' },
-                      { id: 'anisa', name: 'Anisa (Wonosobo)', task: 'Update Stok Frame' },
-                      { id: 'yoga', name: 'Yoga (Lunar Tegal)', task: 'Kurasi High-End Frame' },
+                      { id: 'rian', name: 'Ilya (PWT Pusat)', task: 'Reels & Evaluasi H+3' },
+                      { id: 'nabila', name: 'Nuha (PWT Pusat)', task: 'Rekap Story & DM' },
+                      { id: 'fani', name: 'Dinda (Purbalingga)', task: 'Reels & Story Harian' },
+                      { id: 'dimas', name: 'Intan (Cilacap)', task: 'Reels & Follow-up WA' },
+                      { id: 'anisa', name: 'Izza (Wonosobo)', task: 'Edukasi & Stok Frame' },
+                      { id: 'yoga', name: 'Amanda (Lunar Tegal)', task: 'Kurasi Eyewear Fashion' },
                     ].map((pic) => {
                       const isChecked = !!picChecklist[pic.id];
                       return (

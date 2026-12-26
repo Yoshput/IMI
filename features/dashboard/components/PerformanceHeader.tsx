@@ -155,7 +155,7 @@ export const PerformanceHeader: React.FC<PerformanceHeaderProps> = ({
   return (
     <section
       data-tour="date-range"
-      className="relative rounded-[24px] border border-[#124734]/12 dark:border-white/10 shadow-[0_12px_36px_-14px_rgba(18,71,52,0.18)] mb-6 overflow-hidden min-h-[192px] md:min-h-[212px] flex"
+      className="relative rounded-[24px] border border-[#124734]/15 dark:border-white/10 shadow-[0_14px_40px_-14px_rgba(18,71,52,0.2)] mb-6 overflow-hidden min-h-[208px] md:min-h-[224px] flex"
     >
       {/* Living animated mountain, forest, lake, sailboat, birds, clouds & rain */}
       <DashboardWeatherScene phase={dateInfo.phase} condition={activeCondition} isRaining={isRaining} />
@@ -169,8 +169,8 @@ export const PerformanceHeader: React.FC<PerformanceHeaderProps> = ({
             href="/content?tab=meeting"
             className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold backdrop-blur-md border transition-colors ${
               isNight
-                ? "bg-white/12 text-emerald-50 border-white/20 hover:bg-white/18"
-                : "bg-white/75 text-[#183C30] border-[#124734]/12 hover:bg-white/95"
+                ? "bg-white/15 text-emerald-50 border-white/20 hover:bg-white/20"
+                : "bg-white/80 text-[#183C30] border-[#124734]/15 hover:bg-white/95"
             }`}
             title={cleanPeriod}
           >
@@ -230,12 +230,12 @@ export const PerformanceHeader: React.FC<PerformanceHeaderProps> = ({
           </div>
         </div>
 
-        {/* RIGHT: Frosted Cream Live Weather Card (BMKG + Open-Meteo) */}
+        {/* RIGHT: Frosted Cream Live Weather Card (BMKG + Open-Meteo) — valid Tailwind v3 opacity */}
         <div
-          className={`w-full md:w-[272px] shrink-0 rounded-[22px] p-4 sm:p-[18px] backdrop-blur-xl border shadow-[0_12px_32px_-10px_rgba(18,45,40,0.22)] transition-colors ${
+          className={`w-full md:w-[272px] shrink-0 rounded-[22px] p-4 sm:p-5 backdrop-blur-xl border shadow-[0_14px_34px_-10px_rgba(18,45,40,0.24)] transition-colors ${
             isNight
-              ? "bg-[#112328]/78 border-white/15 text-emerald-50"
-              : "bg-[#FBF9F4]/88 border-white/80 text-[#183C30]"
+              ? "bg-[#10242A]/85 border-white/20 text-emerald-50"
+              : "bg-[#FBF9F4]/95 border-white text-[#183C30]"
           }`}
         >
           {/* Card top: City selector label */}
@@ -265,7 +265,7 @@ export const PerformanceHeader: React.FC<PerformanceHeaderProps> = ({
           {/* Hairline divider */}
           <div
             className={`h-px w-full mb-3 ${
-              isNight ? "bg-white/12" : "bg-[#124734]/10"
+              isNight ? "bg-white/15" : "bg-[#124734]/10"
             }`}
           />
 

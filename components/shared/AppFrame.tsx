@@ -90,7 +90,7 @@ export function AppFrame({ children }: { children: React.ReactNode }) {
               </div>
               <div className="flex items-center gap-3">
                 <Link
-                  href="/"
+                  href="/?home=1"
                   className="hover:text-[#124734] dark:hover:text-emerald-300 underline underline-offset-4"
                 >
                   Tentang Workspace
