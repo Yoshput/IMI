@@ -102,6 +102,7 @@ export const PerformanceHeader: React.FC<PerformanceHeaderProps> = ({
 }) => {
   const [dateInfo, setDateInfo] = useState(() => getWibDateInfo(new Date()));
   const [preferredSource, setPreferredSource] = useState<"open-meteo" | "bmkg">("open-meteo");
+  const [scenePreview, setScenePreview] = useState<"live" | "morning" | "day" | "evening" | "rain" | "night">("live");
   const [weather, setWeather] = useState<WeatherReading | null>(null);
   const [availableSources, setAvailableSources] = useState<{
     openMeteo: WeatherReading | null;
@@ -146,19 +147,60 @@ export const PerformanceHeader: React.FC<PerformanceHeaderProps> = ({
     });
   }, [availableSources]);
 
-  const isNight = dateInfo.phase === "night";
-  const activeCondition: WeatherCondition = weather?.condition || "partly_cloudy";
-  const isRaining = weather?.isRaining ?? false;
+  const handleCyclePreview = useCallback(() => {
+    const order: Array<"live" | "morning" | "day" | "evening" | "rain" | "night"> = [
+      "live",
+      "morning",
+      "day",
+      "evening",
+      "rain",
+      "night",
+    ];
+    setScenePreview((prev) => order[(order.indexOf(prev) + 1) % order.length]);
+  }, []);
+
+  const effectivePhase: TimePhase =
+    scenePreview === "live"
+      ? dateInfo.phase
+      : scenePreview === "rain"
+      ? dateInfo.phase
+      : scenePreview;
+
+  const isNight = effectivePhase === "night";
+  const isRaining =
+    scenePreview === "live"
+      ? weather?.isRaining ?? false
+      : scenePreview === "rain";
+  const activeCondition: WeatherCondition =
+    scenePreview === "live"
+      ? weather?.condition || "partly_cloudy"
+      : scenePreview === "rain"
+      ? "rain"
+      : "clear";
   const cityLabel = weather?.city || CITY_NAMES[branchKey] || "Purwokerto";
   const cleanPeriod = periodLabel.replace(/—|–/g, "-").replace(/\(Rapat.*?\)/i, "").trim();
+
+  const previewTag: Record<typeof scenePreview, string> = {
+    live: "Live",
+    morning: "Pagi Cerah",
+    day: "Siang Cerah",
+    evening: "Sore Sunset",
+    rain: "Hujan",
+    night: "Malam",
+  };
 
   return (
     <section
       data-tour="date-range"
       className="relative rounded-[24px] border border-[#124734]/15 dark:border-white/10 shadow-[0_14px_40px_-14px_rgba(18,71,52,0.2)] mb-6 overflow-hidden min-h-[208px] md:min-h-[224px] flex"
     >
-      {/* Living animated mountain, forest, lake, sailboat, birds, clouds & rain */}
-      <DashboardWeatherScene phase={dateInfo.phase} condition={activeCondition} isRaining={isRaining} />
+      {/* Living animated mountain, forest, cottage, lighthouse, balloon, birds, boats, lake & rain */}
+      <DashboardWeatherScene
+        phase={effectivePhase}
+        condition={activeCondition}
+        isRaining={isRaining}
+        windKmh={weather?.windKmh ?? 6}
+      />
 
       {/* Content grid: Left Greeting + Actions | Right Frosted Weather Card */}
       <div className="relative z-10 w-full p-5 sm:p-7 flex flex-col md:flex-row md:items-center justify-between gap-5">
@@ -245,9 +287,17 @@ export const PerformanceHeader: React.FC<PerformanceHeaderProps> = ({
             <ChevronRight className="w-3.5 h-3.5 opacity-60" />
           </div>
 
-          {/* Center: Glossy 3D Weather Icon + Temp & Condition */}
+          {/* Center: Glossy 3D Weather Icon (click to preview moods) + Temp & Condition */}
           <div className="flex items-center justify-between gap-3 pb-3.5">
-            <WeatherIcon3D condition={activeCondition} isNight={isNight} size={60} />
+            <button
+              type="button"
+              onClick={handleCyclePreview}
+              className="rounded-xl p-0.5 hover:scale-105 active:scale-95 transition-transform cursor-pointer focus:outline-none"
+              title="Klik ikon cuaca untuk pratinjau suasana (Live / Pagi / Siang / Sore / Hujan / Malam)"
+              aria-label="Pratinjau suasana cuaca"
+            >
+              <WeatherIcon3D condition={activeCondition} isNight={isNight} size={60} />
+            </button>
             <div className="flex-1 text-left min-w-0">
               <div className="text-[28px] font-bold leading-none tracking-tight tabular-nums">
                 {weather ? `${weather.tempC.toFixed(1)}°C` : "--°C"}
@@ -257,7 +307,11 @@ export const PerformanceHeader: React.FC<PerformanceHeaderProps> = ({
                   isNight ? "text-emerald-100/80" : "text-[#4D635B]"
                 }`}
               >
-                {weather ? weather.description : "Memuat cuaca..."}
+                {scenePreview === "live"
+                  ? weather
+                    ? weather.description
+                    : "Memuat cuaca..."
+                  : `Pratinjau · ${previewTag[scenePreview]}`}
               </div>
             </div>
           </div>
