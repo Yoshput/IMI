@@ -1083,9 +1083,10 @@ export const DashboardWeatherScene: React.FC<DashboardWeatherSceneProps> = ({
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let visible=true;
-    const observer=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;});
+    let visible = true;
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+    });
     observer.observe(canvas);
     let rafId = 0;
     let width = 1200;
@@ -1185,7 +1186,11 @@ export const DashboardWeatherScene: React.FC<DashboardWeatherSceneProps> = ({
     let elapsed = 0;
 
     const frame = (ts: number) => {
-      if(!visible&&!reduced){rafId=requestAnimationFrame(frame);return;}
+      if (!visible) {
+        lastTs = ts;
+        rafId = requestAnimationFrame(frame);
+        return;
+      }
       const dt = Math.min(0.05, (ts - lastTs) / 1000);
       lastTs = ts;
       elapsed += dt;
@@ -1561,22 +1566,25 @@ export const DashboardWeatherScene: React.FC<DashboardWeatherSceneProps> = ({
       }
 
       ctx.restore();
-      if(!reduced)rafId = requestAnimationFrame(frame);
+      rafId = requestAnimationFrame(frame);
     };
 
-    const layout=new ResizeObserver(()=>{
-      cancelAnimationFrame(rafId);
+    resize();
+    lastTs = performance.now();
+    rafId = requestAnimationFrame(frame);
+
+    const layout = new ResizeObserver(() => {
       resize();
-      frame(performance.now());
     });
-    if(canvas.parentElement)layout.observe(canvas.parentElement);
+    if (canvas.parentElement) layout.observe(canvas.parentElement);
+
     return () => {
       layout.disconnect();
-      observer.disconnect();cancelAnimationFrame(rafId);
-
+      observer.disconnect();
+      cancelAnimationFrame(rafId);
       window.removeEventListener("mousemove", handleMouseMove);
     };
-  }, [phase, condition, isRaining]);
+  }, []);
 
   return (
     <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
