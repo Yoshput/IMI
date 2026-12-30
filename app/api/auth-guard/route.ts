@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   SensitiveSection,
   verifyPassword,
+  configured,
   generateSessionToken,
   SESSION_COOKIE_NAMES,
   isSectionUnlocked,
@@ -14,29 +15,57 @@ export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const section = searchParams.get("section") as SensitiveSection;
 
-  if (!section || (section !== "finance" && section !== "reports" && section !== "workspace")) {
-    return NextResponse.json({ success: false, error: "Invalid section" }, { status: 400 });
+  if (
+    !section ||
+    (section !== "finance" && section !== "reports" && section !== "workspace")
+  ) {
+    return NextResponse.json(
+      { success: false, error: "Invalid section" },
+      { status: 400 },
+    );
   }
 
   const unlocked = await isSectionUnlocked(section);
-  return NextResponse.json({ success: true, unlocked, section });
+  return NextResponse.json(
+    { success: true, unlocked, section },
+    { headers: { "Cache-Control": "private, no-store" } },
+  );
 }
 
 // POST: Verify password and set session cookie
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const { section, password } = body as { section: SensitiveSection; password: string };
+    const { section, password } = body as {
+      section: SensitiveSection;
+      password: string;
+    };
 
-    if (!section || (section !== "finance" && section !== "reports" && section !== "workspace")) {
-      return NextResponse.json({ success: false, error: "Bagian tidak valid" }, { status: 400 });
+    if (
+      !section ||
+      (section !== "finance" &&
+        section !== "reports" &&
+        section !== "workspace")
+    ) {
+      return NextResponse.json(
+        { success: false, error: "Bagian tidak valid" },
+        { status: 400 },
+      );
     }
 
+    if (!configured(section))
+      return NextResponse.json(
+        {
+          success: false,
+          error: "Konfigurasi login belum lengkap. Hubungi administrator.",
+        },
+        { status: 503 },
+      );
     const isValid = await verifyPassword(section, password);
     if (!isValid) {
       return NextResponse.json(
         { success: false, error: "Password salah. Silakan coba lagi." },
-        { status: 401 }
+        { status: 401 },
       );
     }
 
@@ -61,8 +90,11 @@ export async function POST(req: NextRequest) {
     });
 
     return response;
-  } catch (err: any) {
-    return NextResponse.json({ success: false, error: err.message }, { status: 500 });
+  } catch {
+    return NextResponse.json(
+      { success: false, error: "Permintaan tidak valid." },
+      { status: 400 },
+    );
   }
 }
 
@@ -71,8 +103,14 @@ export async function DELETE(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const section = searchParams.get("section") as SensitiveSection;
 
-  if (!section || (section !== "finance" && section !== "reports" && section !== "workspace")) {
-    return NextResponse.json({ success: false, error: "Invalid section" }, { status: 400 });
+  if (
+    !section ||
+    (section !== "finance" && section !== "reports" && section !== "workspace")
+  ) {
+    return NextResponse.json(
+      { success: false, error: "Invalid section" },
+      { status: 400 },
+    );
   }
 
   const cookieName = SESSION_COOKIE_NAMES[section];

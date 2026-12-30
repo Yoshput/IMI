@@ -21,19 +21,19 @@ interface PicStatus extends PicTrackerItem {}
 interface PicSubmissionBannerProps {
   picTracker?: PicStatus[];
   lastSync?: string;
-  onRefresh?: () => void;
+  cycle:number;
+  onRefresh:()=>Promise<void>;
   onLogAction?: (action: string, detail: string) => void;
 }
 
 export const PicSubmissionBanner: React.FC<PicSubmissionBannerProps> = ({
   picTracker = [],
   lastSync = "",
-  onRefresh,
+  onRefresh,cycle,
   onLogAction,
 }) => {
   const { selectedBranchId, selectedBranchMeta, matchesCurrentBranch } = useBranch();
-  const [currentTracker, setCurrentTracker] = useState<PicStatus[]>(picTracker);
-  const [currentSyncTime, setCurrentSyncTime] = useState<string>(lastSync);
+  const currentTracker=picTracker, currentSyncTime=lastSync;
   const [sheetsData, setSheetsData] = useState<any>(null);
   const [selectedPic, setSelectedPic] = useState<PicStatus | null>(null);
   const [isSyncing, setIsSyncing] = useState(false);
@@ -45,21 +45,13 @@ export const PicSubmissionBanner: React.FC<PicSubmissionBannerProps> = ({
   const [copiedWa, setCopiedWa] = useState(false);
 
   React.useEffect(() => {
-    let isMounted = true;
-    fetch("/api/sync-sheets")
-      .then((res) => res.json())
-      .then((res) => {
-        if (isMounted && res.success && res.data) {
-          setSheetsData(res.data);
-          if (res.data.picTracker) setCurrentTracker(res.data.picTracker);
-          if (res.data.syncTimestamp) setCurrentSyncTime(res.data.syncTimestamp);
-        }
-      })
-      .catch(() => {});
-    return () => {
-      isMounted = false;
-    };
-  }, []);
+    if(!selectedPic||sheetsData)return;
+    const controller=new AbortController();
+    fetch("/api/sync-sheets?view=pic&cycle="+cycle,{signal:controller.signal})
+      .then(r=>r.json()).then(res=>{if(res.success)setSheetsData(res.data);})
+      .catch(()=>{if(!controller.signal.aborted)setSyncMessage("Detail belum tersedia.")});
+    return ()=>controller.abort();
+  },[cycle,selectedPic,sheetsData]);
 
   const visibleTracker = useMemo(() => {
     if (selectedBranchId === "all") return currentTracker;
@@ -81,29 +73,20 @@ export const PicSubmissionBanner: React.FC<PicSubmissionBannerProps> = ({
     const lines = chosen
       .map(
         (p) =>
-          `- ${p.pic} (${p.branch.replace(" (Second Brand)", "")}, tab "${p.sheetKey}", terakhir ${p.latestDate.slice(5)})`
+          `- ${p.pic} (${p.branch.replace(" (Second Brand)", "")}, tab "${p.sheetKey}", terakhir ${p.latestDate.slice(5)||"N/A"})`
       )
       .join("\n");
-    return `Halo Tim PIC Optik I See You & Lunar Eyewear,\n\nMengingatkan untuk segera memperbarui laporan harian Google Sheets sebelum cutoff:\n${lines || "- Seluruh PIC sudah lengkap!"}\n\nLink Rekap: https://radar.optikiseeyou.com/spreadsheet\nTerima kasih atas kerja samanya!`;
-  }, [pendingPics, selectedReminderKeys]);
+    return `Halo Tim PIC Optik I See You & Lunar Eyewear,\n\nMengingatkan untuk segera memperbarui laporan harian Google Sheets untuk Siklus ${cycle}:\n${lines || "- Seluruh PIC sudah lengkap!"}\n\nLink Rekap: https://radar.optikiseeyou.com/spreadsheet\nTerima kasih atas kerja samanya!`;
+  }, [pendingPics, selectedReminderKeys,cycle]);
 
   const handleSyncNow = async () => {
     setIsSyncing(true);
     setSyncMessage(null);
     try {
-      const res = await fetch("/api/sync-sheets", { method: "POST" });
-      const data = await res.json();
-      if (data.success && data.data) {
-        setSheetsData(data.data);
-        setSyncMessage("Spreadsheet berhasil disinkronkan langsung dari Google Sheets!");
-        if (data.data.picTracker) setCurrentTracker(data.data.picTracker);
-        if (data.data.syncTimestamp) setCurrentSyncTime(data.data.syncTimestamp);
-        onLogAction?.("Sinkron Google Sheets", "Sinkronisasi manual berhasil dari dashboard");
-        if (onRefresh) onRefresh();
-        setTimeout(() => setSyncMessage(null), 3000);
-      } else {
-        setSyncMessage(`Gagal sinkron: ${data.error}`);
-      }
+      await onRefresh();
+      setSheetsData(null);
+      setSyncMessage("Rekap diperbarui.");
+      onLogAction?.("Sinkron Google Sheets","Rekap diperbarui");
     } catch (err: any) {
       setSyncMessage(`Error: ${err.message}`);
     } finally {
@@ -122,7 +105,7 @@ export const PicSubmissionBanner: React.FC<PicSubmissionBannerProps> = ({
   };
 
   return (
-    <div className="rounded-2xl border border-border/80 bg-surface p-4 sm:p-5 shadow-[0_2px_12px_-4px_rgba(18,71,52,0.06)] mb-8 space-y-4">
+    <div className="rounded-2xl border border-border/80 bg-surface p-4 sm:p-5 shadow-[0_2px_12px_-4px_rgba(18,71,52,0.06)] space-y-4">
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 pb-3.5 border-b border-border/60">
         <div className="flex items-start sm:items-center gap-3 min-w-0">
           <div
@@ -141,7 +124,7 @@ export const PicSubmissionBanner: React.FC<PicSubmissionBannerProps> = ({
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="text-xs font-bold uppercase tracking-[0.06em] text-foreground">
-                Status Laporan {selectedBranchId === "all" ? "6 PIC Cabang" : `PIC ${selectedBranchMeta.city}`}
+                Siklus {cycle} · Laporan {selectedBranchId === "all" ? "6 PIC Cabang" : `PIC ${selectedBranchMeta.city}`}
               </h3>
               <span
                 className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wider border whitespace-nowrap ${
@@ -162,7 +145,7 @@ export const PicSubmissionBanner: React.FC<PicSubmissionBannerProps> = ({
               ) : (
                 <span className="text-emerald-700 dark:text-emerald-300 font-medium">
                   {selectedBranchId === "all"
-                    ? "Seluruh 6 PIC cabang telah tuntas mengisi laporan konten & story terbaru!"
+                    ? "Laporan PIC tersedia hingga satu hari sebelum batas evaluasi."
                     : `Seluruh PIC cabang ${selectedBranchMeta.city} telah tuntas mengisi laporan!`}
                 </span>
               )}
@@ -241,7 +224,7 @@ export const PicSubmissionBanner: React.FC<PicSubmissionBannerProps> = ({
                   }`}
                 >
                   {checked ? "✓ " : "+ "}
-                  {p.pic} ({p.latestDate.slice(5)})
+                  {p.pic} ({p.latestDate.slice(5)||"N/A"})
                 </button>
               );
             })}
@@ -330,7 +313,7 @@ export const PicSubmissionBanner: React.FC<PicSubmissionBannerProps> = ({
             </span>
             <div className="pt-2 mt-2 border-t border-border/60 flex items-center justify-between text-[10px] w-full gap-1">
               <span className="text-foreground-muted font-medium tabular-nums">
-                {p.latestDate.slice(5)}
+                {p.latestDate.slice(5)||"N/A"}
               </span>
               <span
                 className={`font-bold px-1.5 py-0.5 rounded-md ${

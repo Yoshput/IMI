@@ -12,7 +12,11 @@ import {
   Presentation,
   FileText,
 } from "lucide-react";
-import type { BranchMapStats, CycleSnapshot, PillarStat } from "@/lib/dashboard-snapshot";
+import type {
+  BranchMapStats,
+  CycleSnapshot,
+  PillarStat,
+} from "@/lib/dashboard-snapshot";
 import type { BranchWeatherEntry } from "@/app/api/weather/route";
 import type { EvaluationCycle } from "@/lib/cadence-config";
 
@@ -39,8 +43,12 @@ export const MeetingDeckModal: React.FC<MeetingDeckModalProps> = ({
 
   const slides = useMemo(() => {
     const rainList = weatherBranches.filter((w) => w.primary.isRaining);
-    const completePics = branchStats.filter((b) => b.isPicUpToDate);
-    const pendingPics = branchStats.filter((b) => !b.isPicUpToDate);
+    const completePics = (cycleSnapshot?.picTracker || []).filter(
+      (b) => b.isUpToDate,
+    );
+    const pendingPics = (cycleSnapshot?.picTracker || []).filter(
+      (b) => !b.isUpToDate,
+    );
     const topReels = cycleSnapshot?.topReels?.slice(0, 3) || [];
     const topPillar = pillars[0];
 
@@ -52,17 +60,17 @@ export const MeetingDeckModal: React.FC<MeetingDeckModalProps> = ({
         stats: [
           {
             label: "Total Reels Terbit",
-            value: `${cycleSnapshot?.totalReels ?? 17} / 14`,
-            note: `${Math.round(((cycleSnapshot?.totalReels ?? 17) / 14) * 1000) / 10}% dari kuota minimal`,
+            value: `${cycleSnapshot?.totalReels ?? 0} / 14`,
+            note: `${Math.round(((cycleSnapshot?.totalReels ?? 0) / 14) * 1000) / 10}% dari kuota minimal`,
           },
           {
             label: "Story Akun Pusat (Nuha)",
-            value: `${cycleSnapshot?.totalStories ?? 90} Story`,
+            value: `${cycleSnapshot?.storyDaily.length ? cycleSnapshot.totalStories : "N/A"} Story`,
             note: `Akun utama @iseeyou.glasses`,
           },
           {
             label: "DM Konsultasi Masuk",
-            value: `${cycleSnapshot?.totalDm ?? 39} DM`,
+            value: `${cycleSnapshot?.storyDaily.length ? cycleSnapshot.totalDm : "N/A"} DM`,
             note: "Prospek frame, lensa & antrian",
           },
         ],
@@ -70,17 +78,24 @@ export const MeetingDeckModal: React.FC<MeetingDeckModalProps> = ({
       {
         tag: "Slide 2 / 5 · Kepatuhan 6 PIC",
         title: "Audit Input Google Sheets Harian",
-        subtitle: "Status ketertiban rekap harian 5 cabang (termasuk Lunar Tegal)",
+        subtitle:
+          "Status ketertiban rekap harian 5 cabang (termasuk Lunar Tegal)",
         stats: [
           {
             label: "Sudah Up-to-date",
-            value: `${completePics.length} Cabang`,
+            value: `${completePics.length} PIC`,
             note: completePics.map((p) => p.pic).join(", ") || "Belum ada",
           },
           {
             label: "Perlu Follow-up",
-            value: `${pendingPics.length} Cabang`,
-            note: pendingPics.map((p) => `${p.pic} (${p.daysBehind} hr)`).join(", ") || "Semua lengkap!",
+            value: `${pendingPics.length} PIC`,
+            note:
+              pendingPics
+                .map(
+                  (p) =>
+                    `${p.pic} (${p.latestDate ? p.daysBehind + " hari" : "belum ada laporan"})`,
+                )
+                .join(", ") || "Semua lengkap!",
           },
           {
             label: "Pending Evaluasi H+3",
@@ -102,22 +117,30 @@ export const MeetingDeckModal: React.FC<MeetingDeckModalProps> = ({
               note: r.title,
             }))
           : [
-              { label: "Data Reels", value: "-", note: "Belum ada reels dievaluasi pada siklus ini" },
+              {
+                label: "Data Reels",
+                value: "-",
+                note: "Belum ada reels dievaluasi pada siklus ini",
+              },
             ],
       },
       {
         tag: "Slide 4 / 5 · Cuaca 5 Cabang & Traffic",
-        title: "Situasi Cuaca Live BMKG vs Traffic Toko",
+        title: "Cuaca terkini di luar periode laporan",
         subtitle:
           rainList.length > 0
             ? `Hujan terdeteksi di ${rainList.length}/5 cabang: ${rainList.map((r) => r.label).join(", ")}`
-            : "Seluruh 5 cabang kondusif cerah/berawan untuk walk-in",
+            : "Tidak ada laporan hujan dari sumber yang tersedia",
         stats: branchStats.slice(0, 3).map((b) => {
-          const bw = weatherBranches.find((w) => w.branchId === b.branchId)?.primary;
+          const bw = weatherBranches.find(
+            (w) => w.branchId === b.branchId,
+          )?.primary;
           return {
             label: `${b.label} (${b.pic})`,
-            value: bw ? `${bw.tempC.toFixed(0)}°C · ${bw.description}` : "BMKG Live",
-            note: `Reels ${b.reelsCount}/${b.targetQuota} · ${b.followers.toLocaleString("id-ID")} IG`,
+            value: bw
+              ? `${bw.tempC.toFixed(0)}°C · ${bw.description}`
+              : "Belum tersedia",
+            note: `Reels ${b.reelsCount}/${b.targetQuota} · ${b.followers ? b.followers.toLocaleString("id-ID") : "N/A"} IG`,
           };
         }),
       },
@@ -129,13 +152,18 @@ export const MeetingDeckModal: React.FC<MeetingDeckModalProps> = ({
           {
             label: "Fokus Kejar Kuota",
             value:
-              branchStats.filter((b) => b.reelsCount < b.targetQuota).map((b) => b.label).join(", ") ||
-              "Semua Tercapai",
+              branchStats
+                .filter((b) => b.reelsCount < b.targetQuota)
+                .map((b) => b.label)
+                .join(", ") || "Semua Tercapai",
             note: "Upload prime time 19.00 WIB",
           },
           {
             label: "Strategi Hari Hujan",
-            value: rainList.length > 0 ? "Aktifkan Home Service" : "Dorong Walk-In & AR",
+            value:
+              rainList.length > 0
+                ? "Aktifkan Home Service"
+                : "Dorong Walk-In & AR",
             note: "Story promo cek mata di rumah",
           },
           {
@@ -153,7 +181,8 @@ export const MeetingDeckModal: React.FC<MeetingDeckModalProps> = ({
     setSlideIdx(0);
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
-      if (e.key === "ArrowRight") setSlideIdx((s) => Math.min(slides.length - 1, s + 1));
+      if (e.key === "ArrowRight")
+        setSlideIdx((s) => Math.min(slides.length - 1, s + 1));
       if (e.key === "ArrowLeft") setSlideIdx((s) => Math.max(0, s - 1));
     };
     window.addEventListener("keydown", onKey);
@@ -215,7 +244,9 @@ export const MeetingDeckModal: React.FC<MeetingDeckModalProps> = ({
               key={st.label}
               className="rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 p-5 sm:p-6"
             >
-              <div className="text-xs font-semibold text-emerald-200">{st.label}</div>
+              <div className="text-xs font-semibold text-emerald-200">
+                {st.label}
+              </div>
               <div className="text-2xl sm:text-3xl font-bold mt-2 tracking-tight">
                 {st.value}
               </div>
@@ -237,7 +268,9 @@ export const MeetingDeckModal: React.FC<MeetingDeckModalProps> = ({
               onClick={() => setSlideIdx(i)}
               aria-label={`Slide ${i + 1}`}
               className={`h-2 rounded-full transition-all cursor-pointer ${
-                i === slideIdx ? "w-7 bg-emerald-400" : "w-2 bg-white/25 hover:bg-white/40"
+                i === slideIdx
+                  ? "w-7 bg-emerald-400"
+                  : "w-2 bg-white/25 hover:bg-white/40"
               }`}
             />
           ))}
@@ -258,7 +291,9 @@ export const MeetingDeckModal: React.FC<MeetingDeckModalProps> = ({
           </button>
           <button
             type="button"
-            onClick={() => setSlideIdx((s) => Math.min(slides.length - 1, s + 1))}
+            onClick={() =>
+              setSlideIdx((s) => Math.min(slides.length - 1, s + 1))
+            }
             disabled={slideIdx === slides.length - 1}
             className="inline-flex items-center gap-1 px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#0A1F18] disabled:opacity-40 text-xs font-bold cursor-pointer"
           >
@@ -296,11 +331,14 @@ export const ExecutiveSummaryModal: React.FC<ExecutiveSummaryModalProps> = ({
     const rainList = weatherBranches
       .filter((w) => w.primary.isRaining)
       .map((w) => `${w.label} (${w.primary.description})`);
-    const pendingList = branchStats
-      .filter((b) => !b.isPicUpToDate)
-      .map((b) => `${b.pic} (${b.label}, tertinggal ${b.daysBehind} hr)`);
+    const pendingList = (cycleSnapshot?.picTracker || [])
+      .filter((p) => !p.isUpToDate)
+      .map(
+        (p) =>
+          `${p.pic} (${p.sheetKey}, ${p.latestDate || "belum ada laporan"})`,
+      );
     const topReel = cycleSnapshot?.topReels?.[0];
-    const totalReels = cycleSnapshot?.totalReels ?? 17;
+    const totalReels = cycleSnapshot?.totalReels ?? 0;
     const pct = ((totalReels / 14) * 100).toFixed(1);
 
     return `*RINGKASAN EKSEKUTIF IMI - OPTIK I SEE YOU & LUNAR*
@@ -308,18 +346,18 @@ Periode: ${cycle.shortLabel}
 
 *1. Output Produksi Konten*
 - Reels Terverifikasi: ${totalReels}/14 (${pct}% kuota)
-- Story Akun Pusat (Nuha): ${cycleSnapshot?.totalStories ?? 90} story
-- DM Konsultasi Masuk: ${cycleSnapshot?.totalDm ?? 39} DM
-${topReel ? `- Top Viral Reels: "${topReel.title}" (${topReel.pic}, ${topReel.viewers.toLocaleString("id-ID")} views)` : ""}
+- Story Akun Pusat (Nuha): ${cycleSnapshot?.storyDaily.length ? cycleSnapshot.totalStories : "N/A"} story
+- DM Konsultasi Masuk: ${cycleSnapshot?.storyDaily.length ? cycleSnapshot.totalDm : "N/A"} DM
+${topReel ? `- Reels teratas: "${topReel.title}" (${topReel.pic}, ${topReel.viewers.toLocaleString("id-ID")} views)` : ""}
 
 *2. Kepatuhan Google Sheets PIC*
 ${pendingList.length > 0 ? `- Perlu update: ${pendingList.join("; ")}` : "- Seluruh PIC 5 cabang lengkap & up-to-date!"}
 
-*3. Cuaca Live 5 Cabang (BMKG + Live)*
-- ${rainList.length > 0 ? `Hujan di: ${rainList.join(", ")} (rekomendasi dorong Story Promo Home Service)` : "Seluruh 5 cabang cerah/berawan (kondusif untuk walk-in)"}
+*3. Cuaca terkini (di luar periode laporan)*
+- ${rainList.length > 0 ? `Hujan di: ${rainList.join(", ")} (rekomendasi dorong Story Promo Home Service)` : "Tidak ada laporan hujan dari sumber yang tersedia"}
 
 Dashboard Live: https://radar.optikiseeyou.com/dashboard?branch=all`;
-  }, [cycle, cycleSnapshot, branchStats, weatherBranches]);
+  }, [cycle, cycleSnapshot, weatherBranches]);
 
   if (!open) return null;
 
@@ -385,7 +423,11 @@ Dashboard Live: https://radar.optikiseeyou.com/dashboard?branch=all`;
               onClick={handleCopy}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#124734] hover:bg-[#0D3527] text-white text-xs font-semibold cursor-pointer"
             >
-              {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+              {copied ? (
+                <Check className="w-3.5 h-3.5" />
+              ) : (
+                <Copy className="w-3.5 h-3.5" />
+              )}
               <span>{copied ? "Tersalin!" : "Salin Pesan WA"}</span>
             </button>
             <a

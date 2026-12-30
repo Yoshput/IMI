@@ -1,18 +1,19 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import React, { useState } from "react";
-import { ACTUAL_WEEKLY_REPORT } from "@/lib/actual-marketing-data";
+import type { WeeklyReport } from "@/types";
 import { ReportSectionNav } from "./ReportSectionNav";
 import { ReportEditorialDocument } from "./ReportEditorialDocument";
 import { ReportConfigPanel } from "./ReportConfigPanel";
 import { StateRenderer } from "@/components/shared/StateRenderer";
-import { MonthlyWebPerformanceReport } from "./MonthlyWebPerformanceReport";
-import { MonthlyCcDesignReportView } from "@/features/content/components/MonthlyCcDesignReportView";
+const MonthlyWebPerformanceReport=dynamic(()=>import("./MonthlyWebPerformanceReport").then(m=>m.MonthlyWebPerformanceReport),{ssr:false,loading:()=><div className="p-6">Memuat laporan...</div>});
+const MonthlyCcDesignReportView=dynamic(()=>import("@/features/content/components/MonthlyCcDesignReportView").then(m=>m.MonthlyCcDesignReportView),{ssr:false,loading:()=><div className="p-6">Memuat laporan...</div>});
 import { FileText, Globe, Presentation, Layers } from "lucide-react";
 
 import { DevStateSwitcher } from "@/components/shared/DevStateSwitcher";
 
-export const ReportBuilderView: React.FC = () => {
+export const ReportBuilderView: React.FC<{report:WeeklyReport}> = ({report}) => {
   const [viewState, setViewState] = useState<"success" | "loading" | "empty" | "error">("success");
   const [activeSection, setActiveSection] = useState("sec-summary");
   const [showAiLayer, setShowAiLayer] = useState(true);
@@ -134,7 +135,7 @@ export const ReportBuilderView: React.FC = () => {
 
             {/* Center: Editorial Document */}
             <ReportEditorialDocument
-              report={ACTUAL_WEEKLY_REPORT}
+              report={report}
               showAiLayer={showAiLayer}
               selectedStakeholder={selectedStakeholder}
               reportStatus={reportStatus}
@@ -142,7 +143,7 @@ export const ReportBuilderView: React.FC = () => {
 
             {/* Right: Configuration Panel */}
             <ReportConfigPanel
-              report={ACTUAL_WEEKLY_REPORT}
+              report={report}
               showAiLayer={showAiLayer}
               onToggleAiLayer={setShowAiLayer}
               selectedStakeholder={selectedStakeholder}

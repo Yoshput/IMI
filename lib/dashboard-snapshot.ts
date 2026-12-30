@@ -1,6 +1,10 @@
+import { extractCanonicalShortcode } from "./instagram-utils";
 import realSheetsData from "@/lib/real-sheets-data.json";
-import { ACTUAL_HEADLINE_METRICS, ACTUAL_PRIORITY_ISSUES } from "@/lib/actual-marketing-data";
-import type { MetricRecord, PriorityIssue } from "@/types";
+import {
+  computeCycleByNumber,
+  getCalendarCycleNumber,
+  getWibToday,
+} from "./cadence-config";
 import type { PicTrackerItem } from "@/features/sheets/components/PicDetailModal";
 
 export interface SlimReelItem {
@@ -36,6 +40,8 @@ export interface BranchMapStats {
   pic: string;
   igHandle: string;
   followers: number;
+  tiktok: number | null;
+  followerDate: string;
   reelsCount: number;
   targetQuota: number;
   views: number;
@@ -54,6 +60,11 @@ export interface CycleSnapshot {
   totalReels: number;
   totalStories: number;
   totalDm: number;
+  branchMapStats: BranchMapStats[];
+  picTracker: PicTrackerItem[];
+  storyDaily: StoryDailyPoint[];
+  cutoff: string;
+  combinedPillars: PillarStat[];
   reels: SlimReelItem[];
   bySheetKey: Record<
     string,
@@ -73,29 +84,19 @@ export interface StoryDailyPoint {
 
 export interface DashboardServerSnapshot {
   syncTimestamp: string;
-  sourceUrl: string;
-  headlineMetrics: MetricRecord[];
-  priorityIssues: PriorityIssue[];
-  picTracker: PicTrackerItem[];
-  spreadsheetFollowersByBranch: Record<
-    string,
-    { branchName?: string; city?: string; followers: number; lastRecordedDate?: string; pic?: string }
-  >;
-  networkTotals: { instagram: number; tiktok: number };
   cycles: Record<number, CycleSnapshot>;
   availableDataCycles: number[];
-  branchMapStats: BranchMapStats[];
-  storyDaily: StoryDailyPoint[];
-  combinedPillars: PillarStat[];
+  latest: number;
 }
 
+const firstReportDate = computeCycleByNumber(1).startDate;
 const BRANCH_META = [
   {
     branchId: "purwokerto",
     code: "PWT",
     sheetKey: "Rekap PWT",
     label: "Purwokerto",
-    pic: "Ilya & Nuha",
+    pic: "Ilya (Reels) & Nuha (Story)",
     igHandle: "@iseeyou.glasses",
     targetQuota: 4,
   },
@@ -144,7 +145,12 @@ function computePillars(reels: SlimReelItem[]): PillarStat[] {
   >();
   for (const r of reels) {
     const key = (r.pillar || "Lainnya").trim() || "Lainnya";
-    const entry = map.get(key) || { count: 0, totalViews: 0, totalLikes: 0, evalCount: 0 };
+    const entry = map.get(key) || {
+      count: 0,
+      totalViews: 0,
+      totalLikes: 0,
+      evalCount: 0,
+    };
     entry.count += 1;
     entry.totalViews += r.viewers;
     entry.totalLikes += r.likes;
@@ -157,7 +163,9 @@ function computePillars(reels: SlimReelItem[]): PillarStat[] {
       const avgViews = Math.round(v.totalViews / denom);
       const avgLikes = Math.round(v.totalLikes / denom);
       const avgEr =
-        v.totalViews > 0 ? Math.round((v.totalLikes / v.totalViews) * 10000) / 100 : 0;
+        v.totalViews > 0
+          ? Math.round((v.totalLikes / v.totalViews) * 10000) / 100
+          : 0;
       return {
         pillar,
         count: v.count,
@@ -171,140 +179,212 @@ function computePillars(reels: SlimReelItem[]): PillarStat[] {
     .sort((a, b) => b.totalViews - a.totalViews || b.count - a.count);
 }
 
-function slimReel(r: any): SlimReelItem {
+type Raw = Pick<
+  typeof realSheetsData,
+  "syncTimestamp" | "sourceUrl" | "picTracker"
+> & {
+  branchReels: Record<string, RawReel[]>;
+  storyData: RawStory[];
+};
+type RawReel = (typeof realSheetsData)["branchReels"]["Rekap PWT"][number];
+type RawStory = {
+  reportDate: string | null;
+  storiesUploaded: number;
+  dmInquiries: number;
+  maxViewers: number;
+};
+
+function slimReel(r: RawReel, sheetKey: string): SlimReelItem {
   return {
-    branch: String(r?.branch || ""),
-    sheetKey: String(r?.sheetKey || ""),
-    pic: String(r?.pic || ""),
-    date: String(r?.date || "").slice(0, 10),
-    uploadDate: String(r?.uploadDate || r?.date || "").slice(0, 10),
-    title: String(r?.title || r?.reelsTitle || r?.secondTitle || "Tanpa Judul").slice(0, 120),
-    pillar: String(r?.pillar || r?.contentPillar || "Lainnya"),
-    viewers: Number(r?.viewers) || 0,
-    likes: Number(r?.likes) || 0,
-    reelsLink: String(r?.reelsLink || ""),
-    tiktokLink: String(r?.tiktokLink || ""),
-    isEvaluated: Boolean(r?.isEvaluated),
+    branch: r.branch,
+    sheetKey,
+    pic:
+      BRANCH_META.find((b) => b.sheetKey === sheetKey)?.pic.split(" ")[0] ||
+      r.pic,
+    date: r.reportDate,
+    uploadDate: r.uploadDate || r.reportDate,
+    title: (r.reelsTitle || r.secondReelsTitle || "Tanpa judul").slice(0, 120),
+    pillar: r.contentPillar || "Lainnya",
+    viewers: Number(r.viewers) || 0,
+    likes: Number(r.likes) || 0,
+    reelsLink: r.reelsLink || "",
+    tiktokLink: r.tiktokLink || "",
+    isEvaluated: Boolean(r.isEvaluated),
   };
 }
 
-function buildCycleSnapshot(cycleNum: number, periodObj: any): CycleSnapshot {
-  const startDate = String(periodObj?.startDate || "");
-  const endDate = String(periodObj?.endDate || "");
-  const rawReels: any[] = Array.isArray(periodObj?.allWeeklyReels) ? periodObj.allWeeklyReels : [];
-  const slimmed = rawReels.map(slimReel);
-
-  const bySheetKey: CycleSnapshot["bySheetKey"] = {};
-  let unevaluatedCount = 0;
-
-  for (const r of slimmed) {
-    const ud = r.uploadDate || r.date;
-    if (startDate && endDate && (ud < startDate || ud > endDate)) continue;
-    const prev = bySheetKey[r.sheetKey] || { count: 0, views: 0, likes: 0, evaluated: 0 };
-    prev.count += 1;
-    prev.views += r.viewers;
-    prev.likes += r.likes;
-    if (r.isEvaluated) prev.evaluated += 1;
-    else unevaluatedCount += 1;
-    bySheetKey[r.sheetKey] = prev;
-  }
-
-  const topReels = [...slimmed]
-    .sort((a, b) => b.viewers - a.viewers || b.likes - a.likes)
-    .slice(0, 6);
-
-  return {
-    cycleNumber: cycleNum,
-    id: `cycle-${cycleNum}`,
-    startDate,
-    endDate,
-    totalReels: Number(periodObj?.totalReelsUploaded) || Object.values(bySheetKey).reduce((s, x) => s + x.count, 0),
-    totalStories: Number(periodObj?.totalStoriesUploaded) || 0,
-    totalDm: Number(periodObj?.totalDmInquiries) || 0,
-    reels: slimmed.slice(0, 40),
-    bySheetKey,
-    unevaluatedCount,
-    pillars: computePillars(slimmed),
-    topReels,
+function buildCycle(
+  raw: Raw,
+  n: number,
+  today: string,
+): CycleSnapshot | undefined {
+  const { startDate, endDate, id } = computeCycleByNumber(n);
+  const cutoff = today < endDate ? today : endDate;
+  const within = (date: string) => date >= startDate && date <= cutoff;
+  const sheets: Record<string, RawReel[]> = raw.branchReels;
+  const stories = raw.storyData.filter(
+    (s): s is RawStory & { reportDate: string } =>
+      !!s.reportDate && within(s.reportDate),
+  );
+  const reports: Record<string, (RawStory | RawReel)[]> = {
+    "Rekap Story PWT": stories,
   };
-}
-
-/**
- * Computes a compact (~20 KB) server-side snapshot of the 3.32 MB real-sheets-data.json
- * so the browser NEVER downloads the multi-megabyte raw spreadsheet JSON on /dashboard!
- */
-export function getDashboardServerSnapshot(): DashboardServerSnapshot {
-  const raw: any = realSheetsData;
-  const execRecap = raw?.executiveRecap || {};
-  const periods = execRecap?.periods || {};
-  const spFollowers = execRecap?.spreadsheetFollowersByBranch || {};
-  const picTracker: PicTrackerItem[] = Array.isArray(raw?.picTracker) ? raw.picTracker : [];
-
-  const cycles: Record<number, CycleSnapshot> = {};
-  const availableDataCycles: number[] = [];
-  for (const num of [14, 15, 16, 17]) {
-    const pObj = periods[`cycle${num}`];
-    if (pObj) {
-      cycles[num] = buildCycleSnapshot(num, pObj);
-      availableDataCycles.push(num);
+  const unique = new Map<string, SlimReelItem>();
+  for (const { sheetKey } of BRANCH_META) {
+    const rows = sheets[sheetKey] || [];
+    reports[sheetKey] = rows.filter((r) => within(r.reportDate));
+    for (const row of rows) {
+      if (
+        row.isDayOff ||
+        !row.reelsTitle ||
+        !row.reelsLink?.includes("/reel/") ||
+        row.reelsLink.includes("/p/") ||
+        !within(row.uploadDate || row.reportDate)
+      )
+        continue;
+      const r = slimReel(row, sheetKey);
+      const key =
+        sheetKey +
+        ":" +
+        (extractCanonicalShortcode(r.reelsLink) ||
+          r.title.toLowerCase().trim());
+      const existing = unique.get(key);
+      if (
+        !existing ||
+        existing.viewers < r.viewers ||
+        (existing.viewers === r.viewers && existing.likes < r.likes)
+      )
+        unique.set(key, r);
     }
   }
-
-  // Combine reels across cycles 15-17 for richer content pillar leaderboard
-  const combinedReels: SlimReelItem[] = [15, 16, 17].flatMap((n) => cycles[n]?.reels || []);
-  const combinedPillars = computePillars(combinedReels);
-
-  const c17 = cycles[17];
-  const branchMapStats: BranchMapStats[] = BRANCH_META.map((meta) => {
-    const f = spFollowers[meta.code] || {};
-    const agg = c17?.bySheetKey[meta.sheetKey] || { count: 0, views: 0, likes: 0, evaluated: 0 };
-    const picEntry = picTracker.find((p) => p.sheetKey === meta.sheetKey);
+  const reels = Array.from(unique.values()).sort(
+    (a, b) => b.viewers - a.viewers || b.likes - a.likes,
+  );
+  if (!reels.length && !Object.values(reports).some((rows) => rows.length))
+    return;
+  const picTracker = raw.picTracker.map((pic) => {
+    const rows = reports[pic.sheetKey] || [];
+    const latestDate =
+      rows
+        .map((r) => r.reportDate || "")
+        .sort()
+        .at(-1) || "";
+    const daysBehind = latestDate
+      ? Math.max(
+          0,
+          Math.floor((Date.parse(cutoff) - Date.parse(latestDate)) / 86400000),
+        )
+      : Math.floor((Date.parse(cutoff) - Date.parse(startDate)) / 86400000) + 1;
+    const isUpToDate = !!latestDate && daysBehind <= 1;
+    const name =
+      BRANCH_META.find((b) => b.sheetKey === pic.sheetKey)?.pic.split(" ")[0] ||
+      pic.pic;
     return {
-      branchId: meta.branchId,
-      code: meta.code,
-      sheetKey: meta.sheetKey,
-      label: meta.label,
-      pic: meta.pic,
-      igHandle: meta.igHandle,
-      followers: Number(f.followers) || 0,
-      reelsCount: agg.count,
-      targetQuota: meta.targetQuota,
-      views: agg.views,
-      likes: agg.likes,
-      evaluated: agg.evaluated,
-      lastRecordedDate: String(picEntry?.latestDate || f.lastRecordedDate || c17?.endDate || ""),
-      isPicUpToDate: Boolean(picEntry?.isUpToDate),
-      daysBehind: Number(picEntry?.daysBehind) || 0,
+      ...pic,
+      pic: name,
+      latestDate,
+      totalEntries: rows.length,
+      daysBehind,
+      isUpToDate,
+      statusText: !latestDate
+        ? "Belum ada laporan"
+        : isUpToDate
+          ? "Terkini"
+          : "Perlu diperiksa",
+      whatsappReminder: `Halo ${name}, mohon cek laporan ${pic.sheetKey} untuk Siklus ${n} (${startDate} - ${endDate}). Terima kasih!`,
     };
   });
-
-  // Extract last 14 daily story points for weather/traffic trend context
-  const rawStories: any[] = Array.isArray(raw?.storyData) ? raw.storyData : [];
-  const storyDaily: StoryDailyPoint[] = rawStories
-    .slice(-14)
-    .map((s) => ({
-      date: String(s?.reportDate || s?.timestamp || "").slice(0, 10),
-      stories: Number(s?.storiesUploaded) || 0,
-      dm: Number(s?.dmInquiries) || 0,
-      maxViewers: Number(s?.maxViewers) || 0,
-    }))
-    .filter((s) => Boolean(s.date));
-
+  const bySheetKey: CycleSnapshot["bySheetKey"] = {};
+  const branchMapStats = BRANCH_META.map((meta) => {
+    const items = reels.filter((r) => r.sheetKey === meta.sheetKey);
+    const data = {
+      count: items.length,
+      views: items.reduce((a, r) => a + r.viewers, 0),
+      likes: items.reduce((a, r) => a + r.likes, 0),
+      evaluated: items.filter((r) => r.isEvaluated).length,
+    };
+    bySheetKey[meta.sheetKey] = data;
+    const last = (sheets[meta.sheetKey] || [])
+      .filter(
+        (r) =>
+          r.reportDate >= firstReportDate &&
+          r.reportDate <= cutoff &&
+          r.igFollowers > 0,
+      )
+      .sort((a, b) => b.reportDate.localeCompare(a.reportDate))[0];
+    const pics = picTracker.filter(
+      (p) =>
+        p.sheetKey === meta.sheetKey ||
+        (meta.code === "PWT" && p.sheetKey === "Rekap Story PWT"),
+    );
+    const pic = pics.sort((a, b) => b.daysBehind - a.daysBehind)[0];
+    return {
+      ...meta,
+      ...data,
+      reelsCount: data.count,
+      followers: last?.igFollowers || 0,
+      tiktok: last?.tiktokFollowers || null,
+      followerDate: last?.reportDate || "",
+      lastRecordedDate: pic?.latestDate || "",
+      isPicUpToDate: pic?.isUpToDate ?? false,
+      daysBehind: pic?.daysBehind ?? 7,
+    };
+  });
+  const daily = new Map<string, StoryDailyPoint>();
+  for (const s of stories) {
+    const date = s.reportDate;
+    const prev = daily.get(date);
+    daily.set(date, {
+      date,
+      stories: (prev?.stories || 0) + Number(s.storiesUploaded || 0),
+      dm: (prev?.dm || 0) + Number(s.dmInquiries || 0),
+      maxViewers: Math.max(prev?.maxViewers || 0, Number(s.maxViewers) || 0),
+    });
+  }
+  const storyDaily = Array.from(daily.values());
   return {
-    syncTimestamp: String(raw?.syncTimestamp || ""),
-    sourceUrl: String(raw?.sourceUrl || ""),
-    headlineMetrics: ACTUAL_HEADLINE_METRICS,
-    priorityIssues: ACTUAL_PRIORITY_ISSUES,
+    cycleNumber: n,
+    id,
+    startDate,
+    endDate,
+    cutoff,
     picTracker,
-    spreadsheetFollowersByBranch: spFollowers,
-    networkTotals: execRecap?.latestTotalNetworkFollowers || {
-      instagram: 242653,
-      tiktok: 91092,
-    },
-    cycles,
-    availableDataCycles,
     branchMapStats,
     storyDaily,
-    combinedPillars,
+    totalReels: reels.length,
+    totalStories: storyDaily.reduce((a, d) => a + d.stories, 0),
+    totalDm: storyDaily.reduce((a, d) => a + d.dm, 0),
+    bySheetKey,
+    unevaluatedCount: reels.filter((r) => !r.isEvaluated).length,
+    pillars: computePillars(reels),
+    combinedPillars: [],
+    topReels: reels.filter((r) => r.viewers > 0).slice(0, 5),
+    reels,
+  };
+}
+
+// Only aggregates and the five ranked posts per cycle cross the server boundary.
+export function getDashboardServerSnapshot(
+  raw: Raw = realSheetsData,
+): DashboardServerSnapshot {
+  const today = getWibToday();
+  const cycles: Record<number, CycleSnapshot> = {};
+  const availableDataCycles: number[] = [];
+  for (let n = 12; n <= getCalendarCycleNumber(); n++) {
+    const c = buildCycle(raw, n, today);
+    if (!c) continue;
+    cycles[n] = c;
+    c.combinedPillars = computePillars(
+      [n, n - 1, n - 2].flatMap((i) => cycles[i]?.reels || []),
+    );
+    if (n >= 14) availableDataCycles.push(n);
+  }
+  delete cycles[12];
+  for (const c of Object.values(cycles)) c.reels = [];
+  return {
+    cycles,
+    availableDataCycles,
+    latest: availableDataCycles.at(-1) ?? getCalendarCycleNumber(),
+    syncTimestamp: raw.syncTimestamp,
   };
 }

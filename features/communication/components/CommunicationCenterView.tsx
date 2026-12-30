@@ -458,7 +458,7 @@ export const CommunicationCenterView: React.FC = () => {
                 <span>3. Wajib Isi Spreadsheet (Libur Tetap Isi)</span>
               </div>
               <p className="text-[11px] text-foreground-secondary">
-                Seluruh PIC wajib input laporan harian. <strong>Jika libur tetap wajib diisi</strong> keterangan 'Libur' untuk tracking.
+                Seluruh PIC wajib input laporan harian. <strong>Jika libur tetap wajib diisi</strong> keterangan &apos;Libur&apos; untuk tracking.
               </p>
             </div>
 

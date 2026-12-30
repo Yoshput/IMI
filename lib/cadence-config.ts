@@ -12,7 +12,7 @@
  * - 6 PIC Cabang:
  *   1. Nuha (Story PWT)
  *   2. Ilya (Reels PWT)
- *   3. Dinda (PBG - Purbalingga, menggantikan Stevy)
+ *   3. Dinda (PBG - Purbalingga)
  *   4. Intan (CLP - Cilacap, menggantikan Arum)
  *   5. Izza (WNS - Wonosobo, menggantikan Febi)
  *   6. Amanda (TGL - Lunar Eyewear Tegal / Second Brand)

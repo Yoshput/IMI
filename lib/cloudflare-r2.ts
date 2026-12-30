@@ -16,12 +16,11 @@ import {
 } from "@aws-sdk/client-s3";
 
 export const R2_ACCOUNT_ID =
-  process.env.R2_ACCOUNT_ID?.trim() || "3c5f5f410ebaf1467aba89cecf7377fe";
+  process.env.R2_ACCOUNT_ID?.trim() || "";
 export const R2_ACCESS_KEY_ID =
-  process.env.R2_ACCESS_KEY_ID?.trim() || "bd297976102b7b2b711ec1983a936672";
+  process.env.R2_ACCESS_KEY_ID?.trim() || "";
 export const R2_SECRET_ACCESS_KEY =
-  process.env.R2_SECRET_ACCESS_KEY?.trim() ||
-  "0a533f97318c1639692abd5568134449f2a760c5675f9ea464561991bd2c7217";
+  process.env.R2_SECRET_ACCESS_KEY?.trim() || "";
 export const R2_BUCKET_NAME =
   process.env.R2_BUCKET_NAME?.trim() || "iseeyou-photobooth-photos";
 export const R2_PUBLIC_DOMAIN =

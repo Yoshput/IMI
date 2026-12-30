@@ -31,18 +31,9 @@ export function WorkspaceAccessGate({ children }: WorkspaceAccessGateProps) {
           }
         }
       } catch {
-        // ignore network hiccup, fall back to saved flag
+        // A branch preference is only a navigation hint.
       }
-
-      try {
-        const isAuth = localStorage.getItem('isy_workspace_auth');
-        const branchPref = localStorage.getItem('isy_active_branch');
-        if (active) {
-          setIsAuthenticated(isAuth === 'true' || Boolean(branchPref));
-        }
-      } catch {
-        if (active) setIsAuthenticated(false);
-      }
+      if(active)setIsAuthenticated(false);
     };
 
     checkAccess();
@@ -79,7 +70,7 @@ export function WorkspaceAccessGate({ children }: WorkspaceAccessGateProps) {
             // ignore
           }
         }
-        setIsAuthenticated(true);
+        window.location.reload();
       } else {
         setErrorMsg(data?.error || 'Kata sandi internal salah. Silakan coba lagi.');
       }

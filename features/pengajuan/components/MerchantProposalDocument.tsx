@@ -1,5 +1,6 @@
 "use client";
 
+import NextImage from "next/image";
 import React, { useEffect, useState, useRef } from "react";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
@@ -228,7 +229,7 @@ export const MerchantProposalDocument: React.FC<Props> = ({ followers }) => {
       <div className="flex items-center justify-between gap-4">
         {/* Left: Official ISY Logo */}
         <div className="flex items-center gap-3">
-          <img
+          <NextImage unoptimized width={512} height={512}
             src="/brand/logo-isy-dark.png"
             alt="Logo Optik I See You"
             className="h-10 w-auto object-contain"
@@ -253,7 +254,7 @@ export const MerchantProposalDocument: React.FC<Props> = ({ followers }) => {
 
         {/* Right: Slogan "for every you" Logo */}
         <div className="flex items-center justify-end">
-          <img
+          <NextImage unoptimized width={512} height={512}
             src="/brand/logo-for-every-you.png"
             alt="for every you"
             className="h-6 sm:h-7 w-auto object-contain opacity-85"
@@ -429,9 +430,9 @@ export const MerchantProposalDocument: React.FC<Props> = ({ followers }) => {
         {/* ==================================================== */}
         <section className="proposal-page proposal-cover-page bg-white p-[20mm] min-h-[297mm] shadow-lg print:shadow-none border border-neutral-200 print:border-none relative flex flex-col justify-between print:break-after-page">
           <div className="flex items-center justify-between border-b-[2px] border-black pb-4">
-            <img src="/brand/logo-isy-dark.png" alt="Optik I See You" className="h-11 w-auto object-contain" />
+            <NextImage unoptimized width={512} height={512} src="/brand/logo-isy-dark.png" alt="Optik I See You" className="h-11 w-auto object-contain" />
             <div className="text-right">
-              <img src="/brand/logo-for-every-you.png" alt="for every you" className="h-7 w-auto object-contain ml-auto opacity-90" />
+              <NextImage unoptimized width={512} height={512} src="/brand/logo-for-every-you.png" alt="for every you" className="h-7 w-auto object-contain ml-auto opacity-90" />
               <p className="text-[8pt] text-gray-700 mt-1 uppercase tracking-wider font-semibold">
                 Strategic Partnership &amp; Merchant Privilege
               </p>

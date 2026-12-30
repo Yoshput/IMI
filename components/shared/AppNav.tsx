@@ -201,7 +201,7 @@ export const AppNav: React.FC = () => {
                   alt="Optik I See You"
                   className="h-6 w-auto object-contain transition-opacity group-hover:opacity-90 hidden dark:block"
                 />
-                <div className="hidden xl:block border-l border-[#124734]/20 dark:border-white/20 pl-2">
+                <div className="hidden min-[1390px]:block border-l border-[#124734]/20 dark:border-white/20 pl-2">
                   <span className="text-[11px] font-bold tracking-tight text-[#183C30] dark:text-emerald-200 block leading-tight">
                     Marketing Intelligence
                   </span>
@@ -247,7 +247,7 @@ export const AppNav: React.FC = () => {
             <nav
               ref={navRef}
               aria-label="Navigasi Utama 4 Kategori"
-              className="hidden lg:flex items-center gap-1 min-w-0"
+              className="hidden xl:flex items-center gap-1 min-w-0"
             >
               {NAV_CATEGORIES.map((cat) => {
                 const hasActiveChild = cat.items.some((item) => isCurrentActive(item.href));
@@ -424,7 +424,7 @@ export const AppNav: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsDrawerOpen(!isDrawerOpen)}
-                className="lg:hidden p-2 rounded-xl bg-[#F3EFE6] dark:bg-[#14221C] text-[#183C30] dark:text-emerald-100 hover:bg-[#E5E0D5] transition-colors cursor-pointer"
+                className="xl:hidden p-2 rounded-xl bg-[#F3EFE6] dark:bg-[#14221C] text-[#183C30] dark:text-emerald-100 hover:bg-[#E5E0D5] transition-colors cursor-pointer"
                 aria-label="Buka Menu Navigasi"
               >
                 {isDrawerOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -439,7 +439,7 @@ export const AppNav: React.FC = () => {
       {/* ========================================================================= */}
       {isDrawerOpen && (
         <div
-          className="fixed inset-0 z-50 lg:hidden bg-black/50 backdrop-blur-sm animate-in fade-in"
+          className="fixed inset-0 z-50 xl:hidden bg-black/50 backdrop-blur-sm animate-in fade-in"
           onClick={() => setIsDrawerOpen(false)}
         >
           <div
@@ -613,7 +613,7 @@ export const AppNav: React.FC = () => {
                 href={`${item.href}${selectedBranchId !== "all" ? `?branch=${selectedBranchId}` : ""}`}
                 className={`flex flex-col items-center justify-center py-1 rounded-xl text-[10px] font-semibold transition-colors ${
                   active
-                    ? "text-[#124734] dark:text-emerald-300 bg-[#124734]/12 dark:bg-emerald-950/60 font-bold"
+                    ? "text-[#124734] dark:text-emerald-300 bg-[#124734]/10 dark:bg-emerald-950/60 font-bold"
                     : "text-[#5C6B64] dark:text-emerald-100/70 hover:text-[#183C30]"
                 }`}
               >

@@ -1,3 +1,6 @@
+import { isSectionUnlocked } from "@/lib/auth";
+import { dashboardPeriod, dailyTraffic } from "@/lib/dashboard-traffic";
+import { getCurrentWibMonth } from "@/lib/cloudflare-r2";
 import { NextRequest, NextResponse } from "next/server";
 import {
   recordAntrianClick,
@@ -16,7 +19,8 @@ function corsHeaders() {
     "Access-Control-Allow-Origin": "*",
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type, Authorization",
-    "Cache-Control": "no-cache, no-store, must-revalidate, max-age=0, s-maxage=0",
+    "Cache-Control":
+      "no-cache, no-store, must-revalidate, max-age=0, s-maxage=0",
     Pragma: "no-cache",
     Expires: "0",
   };
@@ -32,9 +36,21 @@ export async function OPTIONS() {
 // GET: returns aggregated statistics for Antrian Cek Mata & Web Photobooth (100% REAL from Cloudflare R2)
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
-  const period = (searchParams.get("period") || "weekly") as "weekly" | "monthly";
+  if (!(await isSectionUnlocked("workspace")))
+    return NextResponse.json({ success: false }, { status: 401 });
+  const cycle = searchParams.get("cycle");
+  if (cycle !== null) {
+    const range = dashboardPeriod(cycle);
+    if (!range) return NextResponse.json({ success: false }, { status: 400 });
+    return NextResponse.json(
+      { daily: await dailyTraffic(range.startDate, range.endDate) },
+      { headers: { "Cache-Control": "private, max-age=120" } },
+    );
+  }
+  const period = (searchParams.get("period") || "weekly") as
+    "weekly" | "monthly";
   const forceRefresh = searchParams.get("refresh") === "true";
-  const month = searchParams.get("month") || "2026-11";
+  const month = searchParams.get("month") || getCurrentWibMonth();
 
   let cloudflareMetrics = null;
   try {
@@ -43,7 +59,10 @@ export async function GET(req: NextRequest) {
       updateMonthlyWebPerformanceSnapshot(cloudflareMetrics);
     }
   } catch (err) {
-    console.warn("[API Track-Event] Cloudflare R2 fetch warning, using cache:", err);
+    console.warn(
+      "[API Track-Event] Cloudflare R2 fetch warning, using cache:",
+      err,
+    );
   }
 
   const stats = getAntrianStats(cloudflareMetrics);
@@ -72,15 +91,16 @@ export async function GET(req: NextRequest) {
       combined,
       cloudflareReal: cloudflareMetrics,
       period,
-      asOfDate: cloudflareMetrics?.lastSyncedAt || `${asOfDate}, ${timeStr} WIB`,
+      asOfDate:
+        cloudflareMetrics?.lastSyncedAt || `${asOfDate}, ${timeStr} WIB`,
       timestamp: now.toISOString(),
-      liveSync: true,
-      isRealData: true,
+      liveSync: Boolean(cloudflareMetrics),
+      isRealData: Boolean(cloudflareMetrics),
       source: "Cloudflare R2 Bucket: iseeyou-photobooth-photos",
     },
     {
       headers: corsHeaders(),
-    }
+    },
   );
 }
 
@@ -109,13 +129,14 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(
       {
         success: true,
-        message: "Event Web & Antrian berhasil dicatat secara realtime ke Cloudflare R2 & IMI",
+        message:
+          "Event Web & Antrian berhasil dicatat secara realtime ke Cloudflare R2 & IMI",
         event,
         data: updatedStats,
       },
       {
         headers: corsHeaders(),
-      }
+      },
     );
   } catch (err: any) {
     return NextResponse.json(
@@ -126,7 +147,7 @@ export async function POST(req: NextRequest) {
       {
         status: 500,
         headers: corsHeaders(),
-      }
+      },
     );
   }
 }

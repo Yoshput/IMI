@@ -1,13 +1,14 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import React, { useState, useMemo, useEffect } from "react";
-import { getRealContentItems, ContentPeriod } from "@/lib/real-content-items";
+import type { getRealContentItems, ContentPeriod } from "@/lib/real-content-items";
 import { DominantPerformer } from "./DominantPerformer";
 import { ContentFilterToolbar, FormatCounts } from "./ContentFilterToolbar";
 import { RankedContentTable } from "./RankedContentTable";
-import { DatabaseDesainView } from "./DatabaseDesainView";
-import { MonthlyCcDesignReportView } from "./MonthlyCcDesignReportView";
-import { MonthlyMeetingPresentationHub } from "./MonthlyMeetingPresentationHub";
+const DatabaseDesainView=dynamic(()=>import("./DatabaseDesainView").then(m=>m.DatabaseDesainView),{ssr:false,loading:()=><div className="p-6">Memuat laporan...</div>});
+const MonthlyCcDesignReportView=dynamic(()=>import("./MonthlyCcDesignReportView").then(m=>m.MonthlyCcDesignReportView),{ssr:false,loading:()=><div className="p-6">Memuat laporan...</div>});
+const MonthlyMeetingPresentationHub=dynamic(()=>import("./MonthlyMeetingPresentationHub").then(m=>m.MonthlyMeetingPresentationHub),{ssr:false,loading:()=><div className="p-6">Memuat laporan...</div>});
 import { StateRenderer } from "@/components/shared/StateRenderer";
 import { RefreshCw, ExternalLink, ShieldCheck, Download, CheckCircle2, AlertCircle, Layers, FileText, Presentation, Calendar } from "lucide-react";
 import { DevStateSwitcher } from "@/components/shared/DevStateSwitcher";
@@ -23,7 +24,7 @@ export const ContentView: React.FC = () => {
   const [activeFormat, setActiveFormat] = useState<string>("all");
   const [sortBy, setSortBy] = useState<"reach" | "likes" | "engagement" | "rank">("reach");
   const [activeTab, setActiveTab] = useState<"content" | "design" | "cc_report" | "meeting_hub">("meeting_hub");
-  const [contentList, setContentList] = useState(() => getRealContentItems(undefined, "weekly"));
+  const [contentList, setContentList] = useState<ReturnType<typeof getRealContentItems>>([]);
 
   useEffect(() => {
     if (typeof window !== "undefined") {

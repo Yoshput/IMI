@@ -1,5 +1,6 @@
 "use client";
 
+import NextImage from "next/image";
 import React, { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
 import {
@@ -184,10 +185,10 @@ export const SocialBladeTracker: React.FC<SocialBladeTrackerProps> = ({
       <div className="bg-surface border border-border rounded-container p-4 shadow-subtle flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <div className="w-12 h-12 rounded-xl bg-neutral-100 dark:bg-neutral-800 border border-border p-1.5 flex items-center justify-center shrink-0">
-            <img
+            <NextImage unoptimized width={512} height={512}
               src={activeProfile.avatarUrl}
               alt={activeProfile.profileName}
-              className="max-h-full max-w-full object-contain"
+              className="w-auto h-auto max-h-full max-w-full object-contain"
             />
           </div>
           <div>

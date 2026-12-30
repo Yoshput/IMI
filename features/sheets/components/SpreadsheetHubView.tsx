@@ -17,14 +17,16 @@ import {
   FileText,
   Coins,
 } from "lucide-react";
-import { PicComplianceTracker, PicStatus } from "./PicComplianceTracker";
-import { RawSheetsTable } from "./RawSheetsTable";
-import { ExecutiveMeetingRecap } from "./ExecutiveMeetingRecap";
-import { SocialBladeTracker } from "./SocialBladeTracker";
-import { ThreeDayCadenceRecap } from "./ThreeDayCadenceRecap";
-import { FormPengajuanTable } from "./FormPengajuanTable";
-import { FormProposalTable } from "./FormProposalTable";
-import { KasMarketingPurwokertoCard } from "@/features/finance/components/KasMarketingPurwokertoCard";
+import type { PicStatus } from "./PicComplianceTracker";
+import dynamic from "next/dynamic";
+const PicComplianceTracker=dynamic(()=>import("./PicComplianceTracker").then(m=>m.PicComplianceTracker),{loading:()=><p role="status">Memuat tab...</p>});
+const RawSheetsTable=dynamic(()=>import("./RawSheetsTable").then(m=>m.RawSheetsTable),{loading:()=><p role="status">Memuat tab...</p>});
+const ExecutiveMeetingRecap=dynamic(()=>import("./ExecutiveMeetingRecap").then(m=>m.ExecutiveMeetingRecap),{loading:()=><p role="status">Memuat tab...</p>});
+const SocialBladeTracker=dynamic(()=>import("./SocialBladeTracker").then(m=>m.SocialBladeTracker),{loading:()=><p role="status">Memuat tab...</p>});
+const ThreeDayCadenceRecap=dynamic(()=>import("./ThreeDayCadenceRecap").then(m=>m.ThreeDayCadenceRecap),{loading:()=><p role="status">Memuat tab...</p>});
+const FormPengajuanTable=dynamic(()=>import("./FormPengajuanTable").then(m=>m.FormPengajuanTable),{loading:()=><p role="status">Memuat tab...</p>});
+const FormProposalTable=dynamic(()=>import("./FormProposalTable").then(m=>m.FormProposalTable),{loading:()=><p role="status">Memuat tab...</p>});
+const KasMarketingPurwokertoCard=dynamic(()=>import("@/features/finance/components/KasMarketingPurwokertoCard").then(m=>m.KasMarketingPurwokertoCard),{loading:()=><p role="status">Memuat tab...</p>});
 
 interface SpreadsheetHubViewProps {
   initialData: {
@@ -42,7 +44,22 @@ interface SpreadsheetHubViewProps {
   };
 }
 
-export const SpreadsheetHubView: React.FC<SpreadsheetHubViewProps> = ({
+export function SpreadsheetHubView(){
+  const [initial,setInitial]=useState<SpreadsheetHubViewProps["initialData"]>();
+  const [failed,setFailed]=useState(false);
+  const [attempt,retry]=useState(0);
+  React.useEffect(()=>{
+    const ctl=new AbortController();
+    fetch("/api/sync-sheets",{signal:ctl.signal}).then(r=>r.json()).then(json=>{
+      if(!json.success||!json.data)throw new Error();
+      setInitial(json.data);
+    }).catch(()=>{if(!ctl.signal.aborted)setFailed(true);});
+    return ()=>ctl.abort();
+  },[attempt]);
+  if(!initial)return <div role="status" className="p-6">{failed?<button onClick={()=>{setFailed(false);retry(v=>v+1)}}>Gagal memuat rekap. Coba lagi</button>:"Memuat rekap Google Sheets..."}</div>;
+  return <SheetWorkspace initialData={initial}/>;
+}
+const SheetWorkspace: React.FC<SpreadsheetHubViewProps> = ({
   initialData,
 }) => {
   const [activeTab, setActiveTab] = useState<"cadence" | "pengajuan" | "proposal" | "kas" | "compliance" | "raw" | "executive" | "socialblade">("cadence");
@@ -75,8 +92,7 @@ export const SpreadsheetHubView: React.FC<SpreadsheetHubViewProps> = ({
       }
     };
 
-    // Auto-check on mount
-    performAutoSync(true);
+
 
     // Interval every 5 minutes (300,000 ms)
     const interval = setInterval(() => {
@@ -273,10 +289,11 @@ export const SpreadsheetHubView: React.FC<SpreadsheetHubViewProps> = ({
                 <pre className="p-3 rounded bg-zinc-900 text-zinc-100 font-mono text-[11px] overflow-x-auto select-all">
 {`function onEdit(e) {
   // Pemicu otomatis saat ada perubahan di Google Sheets
-  var url = "https://domain-website-anda.com/api/sync-sheets";
+  var url = "https://radar.optikiseeyou.com/api/sync-sheets";
   try {
     UrlFetchApp.fetch(url, {
       method: "post",
+      headers: {Authorization: "Bearer " + PropertiesService.getScriptProperties().getProperty("SYNC_SECRET")},
       muteHttpExceptions: true
     });
   } catch (err) {
@@ -285,7 +302,7 @@ export const SpreadsheetHubView: React.FC<SpreadsheetHubViewProps> = ({
 }`}
                 </pre>
                 <p className="text-[11px] text-foreground-muted">
-                  *Ganti URL dengan alamat domain website Anda jika sudah online di hosting/Vercel.
+                  Simpan SYNC_SECRET di Script Properties dan gunakan pemicu edit terinstal.
                 </p>
               </div>
             </div>
@@ -346,7 +363,7 @@ export const SpreadsheetHubView: React.FC<SpreadsheetHubViewProps> = ({
 
       {/* Tab Panels */}
       {activeTab === "cadence" && (
-        <ThreeDayCadenceRecap
+        <ThreeDayCadenceRecap liveCache={data.executiveRecap?.igLiveCache}
           storyData={data.storyData}
           branchReels={data.branchReels}
           picTracker={data.picTracker}

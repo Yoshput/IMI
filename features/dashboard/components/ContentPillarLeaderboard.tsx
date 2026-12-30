@@ -18,23 +18,20 @@ const PILLAR_COLORS = [
   "bg-slate-600 dark:bg-slate-400",
 ];
 
-export const ContentPillarLeaderboard: React.FC<ContentPillarLeaderboardProps> = ({
-  cycles,
-  combinedPillars,
-  activeCycleNumber,
-}) => {
-  const [scope, setScope] = useState<"combined" | "active">("combined");
+export const ContentPillarLeaderboard: React.FC<
+  ContentPillarLeaderboardProps
+> = ({ cycles, combinedPillars, activeCycleNumber }) => {
+  const [scope, setScope] = useState<"combined" | "active">("active");
 
-  const activeSnap = cycles[activeCycleNumber] || cycles[17];
-  const pillars = scope === "combined" ? combinedPillars : activeSnap?.pillars || [];
-  const maxViews = Math.max(1000, ...pillars.map((p) => p.avgViews));
+  const activeSnap = cycles[activeCycleNumber];
+  const pillars =
+    scope === "combined" ? combinedPillars : activeSnap?.pillars || [];
+  const maxViews = Math.max(1, ...pillars.map((p) => p.avgViews));
 
   const topReels = useMemo(() => {
-    const source = activeSnap?.topReels?.length
-      ? activeSnap.topReels
-      : cycles[17]?.topReels || [];
+    const source = activeSnap?.topReels?.length ? activeSnap.topReels : [];
     return source.slice(0, 5);
-  }, [activeSnap, cycles]);
+  }, [activeSnap]);
 
   return (
     <div className="rounded-2xl bg-surface border border-border/80 p-5 shadow-[0_2px_12px_-4px_rgba(18,71,52,0.06)] flex flex-col justify-between gap-4">
@@ -42,16 +39,16 @@ export const ContentPillarLeaderboard: React.FC<ContentPillarLeaderboardProps> =
         <div>
           <div className="flex items-center gap-2">
             <Trophy className="w-4 h-4 text-amber-600 shrink-0" />
-            <h3 className="text-xs font-bold uppercase tracking-[0.08em] text-foreground">
-              Leaderboard Pilar Konten &amp; Top Viral Reels
+            <h3 className="text-lg font-semibold text-foreground">
+              Pilar konten dan Reels
             </h3>
           </div>
           <p className="text-[11px] text-foreground-secondary mt-0.5">
-            Analitik asli dari rekap Google Sheets lintas cabang untuk panduan produksi konten.
+            Google Sheets · Semua cabang · Berdasarkan tanggal unggah
           </p>
         </div>
 
-        <div className="flex gap-1 bg-surface-secondary p-0.5 rounded-lg border border-border/70">
+        <div className="flex flex-wrap gap-1 bg-surface-secondary p-0.5 rounded-lg border border-border/70">
           <button
             type="button"
             onClick={() => setScope("combined")}
@@ -61,7 +58,7 @@ export const ContentPillarLeaderboard: React.FC<ContentPillarLeaderboardProps> =
                 : "text-foreground-secondary hover:text-foreground"
             }`}
           >
-            3 Siklus
+            S{activeCycleNumber - 2} - S{activeCycleNumber}
           </button>
           <button
             type="button"
@@ -72,7 +69,7 @@ export const ContentPillarLeaderboard: React.FC<ContentPillarLeaderboardProps> =
                 : "text-foreground-secondary hover:text-foreground"
             }`}
           >
-            Siklus {activeSnap?.cycleNumber || 17}
+            Siklus {activeCycleNumber}
           </button>
         </div>
       </div>
@@ -81,8 +78,8 @@ export const ContentPillarLeaderboard: React.FC<ContentPillarLeaderboardProps> =
       <div className="space-y-2.5">
         {pillars.slice(0, 5).map((p, idx) => (
           <div key={p.pillar} className="space-y-1">
-            <div className="flex items-center justify-between gap-2 text-xs">
-              <span className="font-semibold text-foreground truncate flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span className="font-semibold text-foreground break-words flex flex-wrap items-center gap-1.5">
                 <BarChart3 className="w-3 h-3 text-foreground-muted shrink-0" />
                 {p.pillar}
                 <span className="text-[10px] text-foreground-muted font-normal">
@@ -90,7 +87,14 @@ export const ContentPillarLeaderboard: React.FC<ContentPillarLeaderboardProps> =
                 </span>
               </span>
               <span className="text-[11px] text-foreground-secondary tabular-nums whitespace-nowrap">
-                <strong>{p.avgViews.toLocaleString("id-ID")}</strong> avg views · {p.avgEr.toFixed(1)}% ER
+                {p.totalViews > 0 ? (
+                  <>
+                    <strong>{p.avgViews.toLocaleString("id-ID")}</strong>{" "}
+                    rata-rata tayangan · {p.avgEr.toFixed(1)}% suka/tayangan
+                  </>
+                ) : (
+                  "Tayangan belum tersedia"
+                )}
               </span>
             </div>
             <div className="w-full h-2 rounded-full bg-surface-secondary overflow-hidden">
@@ -98,7 +102,9 @@ export const ContentPillarLeaderboard: React.FC<ContentPillarLeaderboardProps> =
                 className={`h-full rounded-full transition-all duration-500 ${
                   PILLAR_COLORS[idx % PILLAR_COLORS.length]
                 }`}
-                style={{ width: `${Math.max(4, Math.round((p.avgViews / maxViews) * 100))}%` }}
+                style={{
+                  width: `${Math.max(0, Math.round((p.avgViews / maxViews) * 100))}%`,
+                }}
               />
             </div>
           </div>
@@ -108,8 +114,12 @@ export const ContentPillarLeaderboard: React.FC<ContentPillarLeaderboardProps> =
       {/* Top Viral Reels List */}
       <div className="pt-3 border-t border-border/70 space-y-1.5">
         <span className="text-[10px] font-bold uppercase tracking-wider text-foreground-muted block mb-1">
-          Top Reels {activeSnap ? `Siklus ${activeSnap.cycleNumber}` : "Siklus 17"}
+          Top Reels{" "}
+          {activeSnap ? `Siklus ${activeSnap.cycleNumber}` : "Belum tersedia"}
         </span>
+        {!topReels.length && (
+          <p className="text-sm">Belum ada tayangan tercatat.</p>
+        )}
         {topReels.map((r, idx) => (
           <div
             key={`${r.sheetKey}-${r.title}-${idx}`}
@@ -120,7 +130,9 @@ export const ContentPillarLeaderboard: React.FC<ContentPillarLeaderboardProps> =
                 {idx + 1}
               </span>
               <div className="min-w-0">
-                <div className="font-semibold text-foreground truncate">{r.title}</div>
+                <div className="font-semibold text-foreground truncate">
+                  {r.title}
+                </div>
                 <div className="text-[10px] text-foreground-muted truncate">
                   {r.pic} · {r.pillar}
                 </div>

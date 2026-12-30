@@ -1,5 +1,6 @@
 "use client";
 
+import { ALL_BRANCH_LOCATIONS } from "@/lib/branch-locations";
 import React, { useState } from "react";
 import { MapPin, Building2, Eye, X, ChevronRight } from "lucide-react";
 
@@ -11,7 +12,7 @@ interface BranchData {
   isMainBranch?: boolean;
   coverImage: string;
   gallery: string[];
-  activeCampaign: string;
+
   operationalHours: string;
   services: string[];
   picName: string;
@@ -21,7 +22,7 @@ interface BranchData {
 export const BRANCH_LOCATIONS: BranchData[] = [
   {
     id: "br-pwt",
-    name: "Optik I See You — Purwokerto",
+    name: "Optik I See You - Purwokerto",
     city: "Purwokerto (Pusat)",
     address: "Jl. Prof. Dr. HR Boenyamin No. 78, Banyumas",
     isMainBranch: true,
@@ -31,16 +32,19 @@ export const BRANCH_LOCATIONS: BranchData[] = [
       "/lokasi/purwokerto/IMG_1543.webp",
       "/lokasi/purwokerto/IMG_1546.webp",
     ],
-    activeCampaign: "Reels POV Try-on & Lab Faset Lensa Cepat",
-    operationalHours: "09.00 – 21.00 WIB",
-    services: ["Pemeriksaan RO Berlisensi", "Lab Faset 20 Menit Jadi", "Katalog Titanium Korean Series"],
+    operationalHours: "09.00 - 21.00 WIB",
+    services: [
+      "Pemeriksaan RO Berlisensi",
+      "Lab Faset 20 Menit Jadi",
+      "Katalog Titanium Korean Series",
+    ],
     picName: "Ilya (Reels) & Nuha (Story)",
     highlightNotes:
       "Pusat produksi konten utama & lab refraksi cepat. Menargetkan segmen mahasiswa Unsoed, UMP, dan Telkom Purwokerto.",
   },
   {
     id: "br-pbg",
-    name: "Optik I See You — Purbalingga",
+    name: "Optik I See You - Purbalingga",
     city: "Purbalingga",
     address: "Jl. Jenderal Soedirman No. 112, Purbalingga",
     coverImage: "/lokasi/purbalingga/IMG_8526.webp",
@@ -49,16 +53,19 @@ export const BRANCH_LOCATIONS: BranchData[] = [
       "/lokasi/purbalingga/IMG_8525.webp",
       "/lokasi/purbalingga/IMG_8533.webp",
     ],
-    activeCampaign: "Katalog Restock Frame Korean Aesthetic",
-    operationalHours: "09.00 – 21.00 WIB",
-    services: ["Refraksi Mata Gratis", "Display Oval Modern", "Garansi Fitting Frame"],
+    operationalHours: "09.00 - 21.00 WIB",
+    services: [
+      "Refraksi Mata Gratis",
+      "Display Oval Modern",
+      "Garansi Fitting Frame",
+    ],
     picName: "Dinda (Reels PBG)",
     highlightNotes:
       "Interior display oval modern dan pencahayaan kurva. Konten carousel foto frame titanium restock paling diminati.",
   },
   {
     id: "br-clp",
-    name: "Optik I See You — Cilacap",
+    name: "Optik I See You - Cilacap",
     city: "Cilacap",
     address: "Jl. Gatot Subroto No. 45, Cilacap",
     coverImage: "/lokasi/cilacap/IMG_6716.webp",
@@ -67,16 +74,19 @@ export const BRANCH_LOCATIONS: BranchData[] = [
       "/lokasi/cilacap/IMG_7453.webp",
       "/lokasi/cilacap/IMG_7455.webp",
     ],
-    activeCampaign: "Edukasi Lensa Bluechromic Pesisir Pantai",
-    operationalHours: "09.00 – 21.00 WIB",
-    services: ["Lensa Bluechromic Pesisir", "Pemeriksaan Visus Lengkap", "Kacamata Anti Silau"],
+    operationalHours: "09.00 - 21.00 WIB",
+    services: [
+      "Lensa Bluechromic Pesisir",
+      "Pemeriksaan Visus Lengkap",
+      "Kacamata Anti Silau",
+    ],
     picName: "Intan (Reels CLP)",
     highlightNotes:
       "Fasade hijau signature Optik I See You. Konten demo transisi lensa di bawah matahari pesisir menghasilkan interaksi tinggi.",
   },
   {
     id: "br-wsb",
-    name: "Optik I See You — Wonosobo",
+    name: "Optik I See You - Wonosobo",
     city: "Wonosobo",
     address: "Jl. Ahmad Yani No. 89, Wonosobo",
     coverImage: "/lokasi/wonosobo/IMG_4474.webp",
@@ -85,17 +95,35 @@ export const BRANCH_LOCATIONS: BranchData[] = [
       "/lokasi/wonosobo/IMG_4475.webp",
       "/lokasi/wonosobo/IMG_4476.webp",
     ],
-    activeCampaign: "Weekend Eyewear Community & Cek Mata Gratis",
-    operationalHours: "09.00 – 21.00 WIB",
-    services: ["Periksa Mata Komputer", "Lensa Anti Embun Dataran Tinggi", "Fitting Anak & Dewasa"],
+    operationalHours: "09.00 - 21.00 WIB",
+    services: [
+      "Periksa Mata Komputer",
+      "Lensa Anti Embun Dataran Tinggi",
+      "Fitting Anak & Dewasa",
+    ],
     picName: "Izza (Reels WNS)",
     highlightNotes:
       "Outlet area dataran tinggi dengan basis pelanggan setia. Fokus pada edukasi perawatan kacamata anti embun dan anti gores.",
   },
+  {
+    id: "br-tgl",
+    name: "Lunar Eyewear Tegal",
+    city: "Kota Tegal",
+    address: ALL_BRANCH_LOCATIONS[4].streetRef,
+    coverImage: "",
+    gallery: [],
+    operationalHours: "Belum dikonfirmasi",
+    services: ["Penyetelan frame", "Pembersihan lensa"],
+    picName: "Amanda",
+    highlightNotes: "Second brand · Dokumentasi toko belum tersedia.",
+  },
 ];
 
 export const BranchLocationsShowcase: React.FC = () => {
-  const [selectedPhoto, setSelectedPhoto] = useState<{ src: string; title: string } | null>(null);
+  const [selectedPhoto, setSelectedPhoto] = useState<{
+    src: string;
+    title: string;
+  } | null>(null);
 
   return (
     <div className="space-y-4 mb-10">
@@ -108,73 +136,76 @@ export const BranchLocationsShowcase: React.FC = () => {
             </h2>
           </div>
           <p className="text-sm text-foreground mt-0.5">
-            Dokumentasi foto lokasi asli 4 cabang Optik I See You untuk sinkronisasi konten lokal & evaluasi manajemen
+            Optik I See You dan Lunar Eyewear
           </p>
         </div>
         <span className="text-[11px] text-foreground-muted font-medium">
-          4 Outlet Aktif · Banyumas Raya
+          5 lokasi · Jawa Tengah
         </span>
       </div>
 
-      {/* 4 Branch Location Cards Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      {/* 5 Branch Location Cards Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-4">
         {BRANCH_LOCATIONS.map((branch) => (
           <div
             key={branch.id}
             className="group rounded-container bg-surface border border-border hover:border-brand/40 transition-all shadow-subtle flex flex-col overflow-hidden"
           >
             {/* Real Store Photo Container */}
-            <div
-              className="relative aspect-[4/3] w-full overflow-hidden cursor-pointer bg-surface-secondary"
-              onClick={() => setSelectedPhoto({ src: branch.coverImage, title: branch.name })}
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={branch.coverImage}
-                alt={branch.name}
-                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent pointer-events-none" />
+            {branch.coverImage ? (
+              <button
+                type="button"
+                className="relative aspect-[4/3] w-full overflow-hidden cursor-pointer bg-surface-secondary"
+                onClick={() =>
+                  setSelectedPhoto({
+                    src: branch.coverImage,
+                    title: branch.name,
+                  })
+                }
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={branch.coverImage}
+                  alt={branch.name}
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent pointer-events-none" />
 
-              {/* Tag Badges on Photo */}
-              <div className="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between">
-                {branch.isMainBranch ? (
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-brand text-white uppercase tracking-wider shadow-sm">
-                    Pusat & Lab
+                {/* Tag Badges on Photo */}
+                <div className="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between">
+                  {branch.isMainBranch ? (
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-brand text-white uppercase tracking-wider shadow-sm">
+                      Pusat & Lab
+                    </span>
+                  ) : (
+                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-black/60 backdrop-blur-sm text-white uppercase tracking-wider">
+                      Cabang
+                    </span>
+                  )}
+                  <span className="text-[10px] font-medium px-2 py-0.5 rounded bg-white/90 text-foreground shadow-sm">
+                    {branch.gallery.length} Foto
                   </span>
-                ) : (
-                  <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-black/60 backdrop-blur-sm text-white uppercase tracking-wider">
-                    Cabang
-                  </span>
-                )}
-                <span className="text-[10px] font-medium px-2 py-0.5 rounded bg-white/90 text-foreground shadow-sm">
-                  {branch.gallery.length} Foto
-                </span>
-              </div>
-
-              {/* Bottom Label on Photo */}
-              <div className="absolute bottom-2.5 left-2.5 right-2.5 text-white">
-                <div className="flex items-center gap-1 text-[11px] font-medium opacity-90">
-                  <MapPin className="w-3 h-3 text-amber-300" />
-                  <span>{branch.city}</span>
                 </div>
-                <h4 className="text-xs font-bold leading-snug line-clamp-1">
-                  {branch.name.replace("Optik I See You — ", "")}
-                </h4>
-              </div>
-            </div>
 
-            {/* Branch Content Context */}
+                {/* Bottom Label on Photo */}
+                <div className="absolute bottom-2.5 left-2.5 right-2.5 text-white">
+                  <div className="flex items-center gap-1 text-[11px] font-medium opacity-90">
+                    <MapPin className="w-3 h-3 text-amber-300" />
+                    <span>{branch.city}</span>
+                  </div>
+                  <h4 className="text-xs font-bold leading-snug line-clamp-1">
+                    {branch.name.replace("Optik I See You - ", "")}
+                  </h4>
+                </div>
+              </button>
+            ) : (
+              <div className="aspect-[4/3] flex flex-col justify-center px-5 bg-[#173a37] text-white">
+                <span className="font-serif text-2xl">Lunar Eyewear</span>
+                <span className="text-xs">Tegal · @lunareyewear.co</span>
+              </div>
+            )}
             <div className="p-4 flex-1 flex flex-col justify-between space-y-3 text-xs">
-              <div>
-                <span className="text-[10px] uppercase font-bold text-foreground-muted tracking-wider block">
-                  Kampanye & Fokus Konten
-                </span>
-                <span className="font-semibold text-brand block mt-0.5 text-[11px] leading-tight">
-                  {branch.activeCampaign}
-                </span>
-              </div>
-
+              <p>{branch.address}</p>
               {/* Layanan Unggulan Outlet */}
               <div className="pt-2 border-t border-border/80 space-y-1">
                 <span className="text-[10px] uppercase font-bold text-foreground-muted tracking-wider block">
@@ -193,21 +224,21 @@ export const BranchLocationsShowcase: React.FC = () => {
               </div>
 
               {/* Jam Operasional & PIC */}
-              <div className="pt-2 border-t border-border/80 flex items-center justify-between text-[11px]">
+              <div className="pt-2 border-t border-border/80 flex flex-wrap gap-1 items-center justify-between text-[11px]">
                 <span className="text-foreground-secondary">Jam Buka:</span>
-                <span className="font-semibold text-foreground">{branch.operationalHours}</span>
+                <span className="font-semibold text-foreground">
+                  {branch.operationalHours}
+                </span>
               </div>
 
-              <div className="flex items-center justify-between text-[11px]">
+              <div className="flex flex-wrap gap-1 items-center justify-between text-[11px]">
                 <span className="text-foreground-secondary">PIC Cabang:</span>
                 <span className="font-bold text-foreground">
                   {branch.picName}
                 </span>
               </div>
 
-              <p className="text-[11px] text-foreground-muted italic leading-relaxed pt-1 border-t border-border/60">
-                &ldquo;{branch.highlightNotes}&rdquo;
-              </p>
+              {!branch.coverImage && <p>{branch.highlightNotes}</p>}
             </div>
           </div>
         ))}
@@ -231,6 +262,7 @@ export const BranchLocationsShowcase: React.FC = () => {
                 </h3>
               </div>
               <button
+                aria-label="Tutup foto"
                 onClick={() => setSelectedPhoto(null)}
                 className="p-1 rounded-control text-foreground-muted hover:text-foreground hover:bg-surface"
               >

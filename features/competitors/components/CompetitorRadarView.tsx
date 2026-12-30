@@ -1017,7 +1017,7 @@ export const CompetitorRadarView: React.FC = () => {
                     {item.shopeeSearchQuery && (
                       <div className="mt-1.5 inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] bg-brand/10 text-brand border border-brand/20">
                         <span className="font-semibold">Kata Kunci Shopee:</span>
-                        <code className="font-mono font-bold">"{item.shopeeSearchQuery}"</code>
+                        <code className="font-mono font-bold">&quot;{item.shopeeSearchQuery}&quot;</code>
                       </div>
                     )}
                   </div>
@@ -1139,7 +1139,7 @@ export const CompetitorRadarView: React.FC = () => {
                           <span className="text-[10px] text-brand font-medium">{f.brand}</span>
                           {f.shopeeSearchQuery && (
                             <span className="text-[9px] bg-brand/10 text-brand px-1 py-0.5 rounded font-mono">
-                              Cari: "{f.shopeeSearchQuery}"
+                              Cari: &quot;{f.shopeeSearchQuery}&quot;
                             </span>
                           )}
                         </div>
@@ -1435,7 +1435,7 @@ export const CompetitorRadarView: React.FC = () => {
                       </div>
                       <div>
                         <span className="text-foreground-secondary font-medium">Ide Hook Konten: </span>
-                        <span className="italic">"{campus.marketingTactics.promoHook}"</span>
+                        <span className="italic">&quot;{campus.marketingTactics.promoHook}&quot;</span>
                       </div>
                       <div>
                         <span className="text-foreground-secondary font-medium">Timeline Kampanye: </span>

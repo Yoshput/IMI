@@ -1,5 +1,6 @@
 "use client";
 
+import NextImage from "next/image";
 import React, { useState, useMemo, useEffect } from "react";
 import {
   TrendingUp,
@@ -219,10 +220,10 @@ export const SocialBladeView: React.FC = () => {
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 border-b border-border pb-6">
           <div className="flex items-center gap-4">
             <div className="w-16 h-16 rounded-2xl bg-neutral-100 dark:bg-neutral-800 border border-border p-2 flex items-center justify-center shrink-0 shadow-2xs">
-              <img
+              <NextImage unoptimized width={512} height={512}
                 src={activeProfile.avatarUrl}
                 alt={activeProfile.profileName}
-                className="max-h-full max-w-full object-contain"
+                className="w-auto h-auto max-h-full max-w-full object-contain"
               />
             </div>
             <div>

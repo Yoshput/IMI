@@ -1,6 +1,6 @@
 import React from "react";
 import { SpreadsheetHubView } from "@/features/sheets/components/SpreadsheetHubView";
-import defaultSheetsData from "@/lib/real-sheets-data.json";
+
 
 export const metadata = {
   title: "Spreadsheet Rekap 6 PIC & Evaluasi Mingguan | I See You Marketing Intelligence",
@@ -9,5 +9,5 @@ export const metadata = {
 };
 
 export default function SpreadsheetPage() {
-  return <SpreadsheetHubView initialData={defaultSheetsData as any} />;
+  return <SpreadsheetHubView />;
 }

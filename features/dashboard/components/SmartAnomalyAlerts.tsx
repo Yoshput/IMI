@@ -105,7 +105,7 @@ export const SmartAnomalyAlerts: React.FC<SmartAnomalyAlertsProps> = ({
       id: "quota-gap",
       tone: "rose",
       icon: <TrendingUp className="w-4 h-4 text-rose-600 dark:text-rose-300 shrink-0" />,
-      title: `${behindQuota.length} cabang di bawah target kuota Reels minggu ini`,
+      title: `${behindQuota.length} cabang di bawah target kuota Reels siklus pilihan`,
       detail: behindQuota
         .map((b) => `${b.label} (${b.reelsCount}/${b.targetQuota}, PIC ${b.pic})`)
         .join(" · "),
@@ -117,8 +117,8 @@ export const SmartAnomalyAlerts: React.FC<SmartAnomalyAlertsProps> = ({
       id: "lag-pic",
       tone: "amber",
       icon: <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-300 shrink-0" />,
-      title: `${laggedPics.length} PIC tertinggal update >= 3 hari`,
-      detail: laggedPics.map((b) => `${b.pic} (${b.daysBehind} hr)`).join(" · "),
+      title: `${laggedPics.length} cabang perlu pemeriksaan laporan`,
+      detail: laggedPics.map((b) => `${b.pic} (${b.lastRecordedDate?b.daysBehind+" hari":"belum ada laporan"})`).join(" · "),
     });
   }
 

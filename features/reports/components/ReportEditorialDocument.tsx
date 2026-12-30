@@ -365,7 +365,7 @@ export const ReportEditorialDocument: React.FC<ReportEditorialDocumentProps> = (
                     {frame.frameName}
                     {frame.shopeeSearchQuery && (
                       <span className="block text-[10px] font-mono text-brand font-normal mt-0.5">
-                        Kata Kunci: "{frame.shopeeSearchQuery}"
+                        Kata Kunci: &quot;{frame.shopeeSearchQuery}&quot;
                       </span>
                     )}
                   </td>

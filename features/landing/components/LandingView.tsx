@@ -203,10 +203,14 @@ export function LandingView() {
   useEffect(() => {
     let isMounted = true;
     async function loadLiveMetrics() {
+      const params=new URLSearchParams(location.search);
+      try{
+        if(params.get("home")!=="1"&&params.get("landing")!=="1"&&(localStorage.getItem("isy_workspace_auth")==="true"||localStorage.getItem("isy_active_branch")))return;
+      }catch{}
       try {
         setIsLoadingLive(true);
         const [sheetsRes, igRes] = await Promise.allSettled([
-          fetch('/api/sync-sheets').then((r) => r.json()),
+          fetch('/api/sync-sheets?view=landing').then((r) => r.json()),
           fetch('/api/instagram-realtime').then((r) => r.json()),
         ]);
 
@@ -508,7 +512,7 @@ export function LandingView() {
             {/* LIVE INTERACTIVE HERO WORKSPACE SANDBOX CONTAINER */}
             <div className="relative mx-auto max-w-5xl rounded-3xl bg-white border border-[#124734]/15 shadow-[0_16px_50px_-10px_rgba(18,71,52,0.12)] overflow-hidden">
               {/* Sandbox Header / Status Bar */}
-              <div className="bg-[#F3EFE6] px-5 py-3.5 border-b border-[#124734]/12 flex flex-wrap items-center justify-between gap-3">
+              <div className="bg-[#F3EFE6] px-5 py-3.5 border-b border-[#124734]/10 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5">
                   <span className="inline-flex gap-1.5">
                     <span className="w-3 h-3 rounded-full bg-[#E5E0D5]" />
@@ -669,7 +673,7 @@ export function LandingView() {
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       {/* Branch Activity Progress */}
-                      <div className="border border-[#124734]/12 rounded-2xl p-4 bg-[#F8F5ED]/40">
+                      <div className="border border-[#124734]/10 rounded-2xl p-4 bg-[#F8F5ED]/40">
                         <span className="text-xs font-bold text-[#183C30] mb-3 block">
                           Tingkat Kepatuhan Rekap Harian PIC:
                         </span>
@@ -700,7 +704,7 @@ export function LandingView() {
                       </div>
 
                       {/* Strategic Summary */}
-                      <div className="border border-[#124734]/12 rounded-2xl p-4 bg-[#F8F5ED]/40 flex flex-col justify-between">
+                      <div className="border border-[#124734]/10 rounded-2xl p-4 bg-[#F8F5ED]/40 flex flex-col justify-between">
                         <div>
                           <span className="text-xs font-bold text-[#183C30] mb-2 block">
                             Fokus Strategis Wilayah Aktif:
@@ -824,7 +828,7 @@ export function LandingView() {
 
                     <div className="overflow-x-auto rounded-2xl border border-[#124734]/15">
                       <table className="w-full text-left text-xs">
-                        <thead className="bg-[#F3EFE6] text-[#183C30] font-bold border-b border-[#124734]/12">
+                        <thead className="bg-[#F3EFE6] text-[#183C30] font-bold border-b border-[#124734]/10">
                           <tr>
                             <th className="p-3">Nama Kompetitor</th>
                             <th className="p-3">Kategori</th>
@@ -956,7 +960,7 @@ export function LandingView() {
               </div>
 
               {/* Sandbox Footer Action CTA */}
-              <div className="bg-[#F3EFE6] px-5 py-4 border-t border-[#124734]/12 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="bg-[#F3EFE6] px-5 py-4 border-t border-[#124734]/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <span className="text-xs text-[#5C6B64]">
                   Menampilkan data operasional aktual Optik I See You & Lunar Eyewear.
                 </span>
@@ -1498,7 +1502,7 @@ export function LandingView() {
               <div className="bg-[#F3EFE6] rounded-3xl p-6 border border-[#124734]/20 shadow-sm flex flex-col justify-between">
                 <div>
                   <div className="flex items-center justify-between mb-3">
-                    <span className="text-xs font-bold text-[#124734] bg-[#124734]/12 px-2.5 py-1 rounded-full">
+                    <span className="text-xs font-bold text-[#124734] bg-[#124734]/10 px-2.5 py-1 rounded-full">
                       Konsolidasi Seluruh Jaringan
                     </span>
                     <span className="text-xs font-bold text-[#16A34A]">5 Cabang Aktif</span>
@@ -1588,7 +1592,7 @@ export function LandingView() {
       </main>
 
       {/* FOOTER */}
-      <footer className="border-t border-[#124734]/12 bg-[#F3EFE6] py-12 text-xs text-[#5C6B64]">
+      <footer className="border-t border-[#124734]/10 bg-[#F3EFE6] py-12 text-xs text-[#5C6B64]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-6">
           <div className="flex items-center gap-3">
             {/* eslint-disable-next-line @next/next/no-img-element */}

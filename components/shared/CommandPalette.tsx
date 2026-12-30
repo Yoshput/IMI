@@ -213,7 +213,7 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
         onClick={(e) => e.stopPropagation()}
       >
         {/* Search Input Bar */}
-        <div className="p-4 border-b border-[#124734]/12 flex items-center gap-3 bg-white">
+        <div className="p-4 border-b border-[#124734]/10 flex items-center gap-3 bg-white">
           <Search className="w-5 h-5 text-[#124734] shrink-0" />
           <input
             ref={inputRef}
@@ -507,7 +507,7 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
         </div>
 
         {/* Footer info */}
-        <div className="p-3 bg-[#F3EFE6] border-t border-[#124734]/12 flex items-center justify-between text-[11px] text-[#5C6B64]">
+        <div className="p-3 bg-[#F3EFE6] border-t border-[#124734]/10 flex items-center justify-between text-[11px] text-[#5C6B64]">
           <span>Gunakan panah untuk bernavigasi, Enter untuk memilih.</span>
           <span className="font-semibold text-[#124734]">Optik I See You & Lunar Eyewear</span>
         </div>

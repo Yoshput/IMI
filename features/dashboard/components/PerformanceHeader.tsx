@@ -17,9 +17,13 @@ import {
 } from "lucide-react";
 import { DashboardWeatherScene, TimePhase } from "./DashboardWeatherScene";
 import { WeatherIcon3D, WeatherCondition } from "./WeatherIcon3D";
-import type { BranchWeatherEntry, WeatherReading } from "@/app/api/weather/route";
+import type {
+  BranchWeatherEntry,
+  WeatherReading,
+} from "@/app/api/weather/route";
 
 interface PerformanceHeaderProps {
+  cycleNumber: number;
   periodLabel?: string;
   publishTargetAchieved?: boolean;
   totalPostsPublished?: number;
@@ -47,7 +51,10 @@ function getWibDateInfo(date: Date): {
       minute: "2-digit",
       hour12: false,
     }).formatToParts(date);
-    const rawH = parseInt(parts.find((p) => p.type === "hour")?.value || "12", 10);
+    const rawH = parseInt(
+      parts.find((p) => p.type === "hour")?.value || "12",
+      10,
+    );
     const hour = rawH === 24 ? 0 : rawH;
     const min = parts.find((p) => p.type === "minute")?.value || "00";
     const dateLabel = new Intl.DateTimeFormat("id-ID", {
@@ -93,26 +100,37 @@ function getWibDateInfo(date: Date): {
 }
 
 export const PerformanceHeader: React.FC<PerformanceHeaderProps> = ({
-  periodLabel = "Siklus 17 · 8-14 Desember 2026",
-  publishTargetAchieved = true,
-  totalPostsPublished = 17,
+  cycleNumber,
+  periodLabel = "",
+  publishTargetAchieved,
+  totalPostsPublished,
   targetQuotaTotal = 14,
-  wowGrowthText = "Target Kuota 121.4% (17/14 Konten)",
   branchTitle,
   branchKey = "all",
   onWeatherLoaded,
 }) => {
-  const [dateInfo, setDateInfo] = useState(() => getWibDateInfo(new Date()));
+  const [dateInfo, setDateInfo] = useState(() => getWibDateInfo(new Date(0)));
   // Default to BMKG + Live Nowcast fusion (exact store kelurahan + real rainfall mm verification!)
-  const [preferredSource, setPreferredSource] = useState<"bmkg-nowcast" | "bmkg" | "open-meteo">("bmkg-nowcast");
-  const [scenePreview, setScenePreview] = useState<"live" | "morning" | "day" | "evening" | "rain" | "night">("live");
-  const [branchesWeather, setBranchesWeather] = useState<BranchWeatherEntry[]>([]);
+  const [preferredSource, setPreferredSource] = useState<
+    "bmkg-nowcast" | "bmkg" | "open-meteo"
+  >("bmkg-nowcast");
+  const [scenePreview, setScenePreview] = useState<
+    "live" | "morning" | "day" | "evening" | "rain" | "night"
+  >("live");
+  const [weatherReady, setWeatherReady] = useState(false);
+  const [branchesWeather, setBranchesWeather] = useState<BranchWeatherEntry[]>(
+    [],
+  );
   const [focusedBranchId, setFocusedBranchId] = useState<string | null>(null);
   const [hasAnyRain, setHasAnyRain] = useState<boolean>(false);
   const [rainingCities, setRainingCities] = useState<string[]>([]);
 
   useEffect(() => {
-    const id = setInterval(() => setDateInfo(getWibDateInfo(new Date())), 30000);
+    setDateInfo(getWibDateInfo(new Date()));
+    const id = setInterval(
+      () => setDateInfo(getWibDateInfo(new Date())),
+      30000,
+    );
     return () => clearInterval(id);
   }, []);
 
@@ -123,42 +141,61 @@ export const PerformanceHeader: React.FC<PerformanceHeaderProps> = ({
   // Fetch live BMKG + Open-Meteo weather for ALL 5 branches
   useEffect(() => {
     let active = true;
-    fetch(`/api/weather?branch=${encodeURIComponent(branchKey)}&source=${preferredSource}`)
-      .then((r) => r.json())
-      .then((data) => {
-        if (!active || !data?.ok) return;
-        const list: BranchWeatherEntry[] = Array.isArray(data.branches) ? data.branches : [];
-        setBranchesWeather(list);
-        setHasAnyRain(Boolean(data.hasAnyRain));
-        setRainingCities(Array.isArray(data.rainingCities) ? data.rainingCities : []);
-        onWeatherLoaded?.(list);
-      })
-      .catch(() => {});
+    const update = () =>
+      fetch(`/api/weather?branch=all&source=${preferredSource}`)
+        .then((r) => r.json())
+        .then((data) => {
+          if (!active || !data?.ok) return;
+          const list: BranchWeatherEntry[] = Array.isArray(data.branches)
+            ? data.branches
+            : [];
+          setWeatherReady(true);
+          setBranchesWeather(list);
+          setHasAnyRain(Boolean(data.hasAnyRain));
+          setRainingCities(
+            Array.isArray(data.rainingCities) ? data.rainingCities : [],
+          );
+          onWeatherLoaded?.(list);
+        })
+        .catch(() => {
+          if (active) {
+            setWeatherReady(true);
+            setBranchesWeather([]);
+            setHasAnyRain(false);
+            onWeatherLoaded?.([]);
+          }
+        });
+    void update();
+    const timer = setInterval(update, 900000);
     return () => {
+      clearInterval(timer);
       active = false;
     };
-  }, [branchKey, preferredSource, onWeatherLoaded]);
+  }, [preferredSource, onWeatherLoaded]);
 
   const handleToggleSource = useCallback(() => {
-    const order: Array<"bmkg-nowcast" | "bmkg" | "open-meteo"> = ["bmkg-nowcast", "bmkg", "open-meteo"];
-    setPreferredSource((prev) => order[(order.indexOf(prev) + 1) % order.length]);
+    const order: Array<"bmkg-nowcast" | "bmkg" | "open-meteo"> = [
+      "bmkg-nowcast",
+      "bmkg",
+      "open-meteo",
+    ];
+    setPreferredSource(
+      (prev) => order[(order.indexOf(prev) + 1) % order.length],
+    );
   }, []);
 
   const handleCyclePreview = useCallback(() => {
-    const order: Array<"live" | "morning" | "day" | "evening" | "rain" | "night"> = [
-      "live",
-      "morning",
-      "day",
-      "evening",
-      "rain",
-      "night",
-    ];
+    const order: Array<
+      "live" | "morning" | "day" | "evening" | "rain" | "night"
+    > = ["live", "morning", "day", "evening", "rain", "night"];
     setScenePreview((prev) => order[(order.indexOf(prev) + 1) % order.length]);
   }, []);
 
   const featuredEntry: BranchWeatherEntry | null =
-    (focusedBranchId && branchesWeather.find((b) => b.branchId === focusedBranchId)) ||
-    (branchKey !== "all" && branchesWeather.find((b) => b.branchId === branchKey)) ||
+    (focusedBranchId &&
+      branchesWeather.find((b) => b.branchId === focusedBranchId)) ||
+    (branchKey !== "all" &&
+      branchesWeather.find((b) => b.branchId === branchKey)) ||
     branchesWeather[0] ||
     null;
 
@@ -168,18 +205,14 @@ export const PerformanceHeader: React.FC<PerformanceHeaderProps> = ({
     scenePreview === "live"
       ? dateInfo.phase
       : scenePreview === "rain"
-      ? dateInfo.phase
-      : scenePreview;
+        ? dateInfo.phase
+        : scenePreview;
 
   const isNight = effectivePhase === "night";
 
   // Rain priority: if ANY of the 5 branches is raining (in All view), switch hero scene to Rain!
   const isRaining =
-    scenePreview === "live"
-      ? focusedBranchId || branchKey !== "all"
-        ? featuredWeather?.isRaining ?? false
-        : hasAnyRain
-      : scenePreview === "rain";
+    scenePreview === "live" ? hasAnyRain : scenePreview === "rain";
 
   const activeCondition: WeatherCondition =
     scenePreview === "live"
@@ -187,14 +220,17 @@ export const PerformanceHeader: React.FC<PerformanceHeaderProps> = ({
         ? featuredWeather?.isThunder
           ? "thunder"
           : featuredWeather?.condition === "drizzle"
-          ? "drizzle"
-          : "rain"
+            ? "drizzle"
+            : "rain"
         : featuredWeather?.condition || "partly_cloudy"
       : scenePreview === "rain"
-      ? "rain"
-      : "clear";
+        ? "rain"
+        : "clear";
 
-  const cleanPeriod = periodLabel.replace(/—|–/g, "-").replace(/\(Rapat.*?\)/i, "").trim();
+  const cleanPeriod = periodLabel
+    .replace(/\u2014|\u2013/g, "-")
+    .replace(/\(Rapat.*?\)/i, "")
+    .trim();
 
   const previewTag: Record<typeof scenePreview, string> = {
     live: "Live",
@@ -219,25 +255,27 @@ export const PerformanceHeader: React.FC<PerformanceHeaderProps> = ({
       />
 
       {/* Content Layout: Top Action Row -> Greeting -> Horizontal 5-Branch Weather Pills Below Greeting; Right Side Open! */}
-      <div className="relative z-10 w-full p-4 sm:p-6 flex flex-col justify-between gap-4">
+      <div className="relative z-10 min-w-0 w-full p-4 sm:p-6 flex flex-col justify-between gap-4">
         {/* ROW 1 (ABOVE GREETING): Date + Action Buttons + Source Toggle */}
-        <div className="flex flex-wrap items-center gap-2 max-w-3xl">
+        <div className="flex flex-wrap items-center gap-2 xl:max-w-[61%]">
           <Link
             href="/content?tab=meeting"
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold backdrop-blur-md border transition-colors ${
               isNight
-                ? "bg-white/15 text-emerald-50 border-white/20 hover:bg-white/20"
+                ? "bg-[#10242A]/90 text-emerald-50 border-white/20 hover:bg-white/20"
                 : "bg-white/90 text-[#183C30] border-[#124734]/15 hover:bg-white"
             }`}
             title={cleanPeriod}
           >
-            <Calendar className={`w-3.5 h-3.5 shrink-0 ${isNight ? "text-amber-200" : "text-[#124734]"}`} />
+            <Calendar
+              className={`w-3.5 h-3.5 shrink-0 ${isNight ? "text-amber-200" : "text-[#124734]"}`}
+            />
             <span>{dateInfo.dateLabel}</span>
             <ChevronRight className="w-3.5 h-3.5 opacity-60" />
           </Link>
 
           <Link
-            href="/spreadsheet"
+            href={`/spreadsheet?cycle=${cycleNumber}`}
             className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#124734] hover:bg-[#0D3527] text-white text-xs font-semibold shadow-sm transition-all active:scale-[0.98] whitespace-nowrap"
           >
             <FileSpreadsheet className="w-3.5 h-3.5 shrink-0" />
@@ -255,15 +293,17 @@ export const PerformanceHeader: React.FC<PerformanceHeaderProps> = ({
           >
             <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
             <span>
-              {totalPostsPublished}/{targetQuotaTotal} Post {publishTargetAchieved ? "Terpenuhi" : "Berjalan"}
+              {totalPostsPublished == null
+                ? "Belum ada laporan"
+                : `${totalPostsPublished}/${targetQuotaTotal} Reels · ${publishTargetAchieved ? "Terpenuhi" : "Berjalan"}`}
             </span>
           </span>
 
-          {wowGrowthText && (
+          {periodLabel && (
             <span
               className={`hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-semibold whitespace-nowrap border backdrop-blur-md ${
                 isNight
-                  ? "bg-emerald-500/20 text-emerald-100 border-emerald-300/30"
+                  ? "bg-[#10242A]/90 text-emerald-100 border-emerald-300/30"
                   : "bg-white/85 text-[#184B39] border-[#124734]/15"
               }`}
             >
@@ -287,10 +327,12 @@ export const PerformanceHeader: React.FC<PerformanceHeaderProps> = ({
         </div>
 
         {/* ROW 2: GREETING + OPERATIONAL TRAFFIC/WEATHER SUMMARY */}
-        <div className="max-w-xl space-y-1.5">
+        <div className="max-w-xl space-y-2">
           <h1
-            className={`text-2xl sm:text-[36px] font-bold tracking-[-0.025em] leading-[1.12] ${
-              isNight ? "text-white drop-shadow-sm" : "text-[#143B2E]"
+            className={`w-fit rounded-xl px-2 py-1 -ml-2 text-2xl sm:text-[34px] font-bold tracking-[-0.025em] leading-[1.12] ${
+              isNight
+                ? "text-white bg-[#10242A]/75"
+                : "bg-white/90 text-[#143B2E]"
             }`}
           >
             {branchTitle
@@ -306,21 +348,26 @@ export const PerformanceHeader: React.FC<PerformanceHeaderProps> = ({
                     ? "bg-sky-950/70 text-sky-100 border-sky-400/30"
                     : "bg-sky-50/90 text-sky-950 border-sky-200"
                   : isNight
-                  ? "bg-emerald-950/60 text-emerald-100 border-emerald-400/25"
-                  : "bg-white/85 text-[#244A3D] border-[#124734]/15"
+                    ? "bg-emerald-950/60 text-emerald-100 border-emerald-400/25"
+                    : "bg-white/85 text-[#244A3D] border-[#124734]/15"
               }`}
             >
               {hasAnyRain ? (
                 <>
                   <CloudRain className="w-3.5 h-3.5 text-sky-600 dark:text-sky-300 shrink-0" />
                   <span>
-                    <strong>Hujan di {rainingCities.length}/5 cabang</strong> ({rainingCities.join(", ")}) · Potensi traffic walk-in melambat
+                    <strong>Hujan di {rainingCities.length}/5 cabang</strong> (
+                    {rainingCities.join(", ")})
                   </span>
                 </>
               ) : (
                 <>
                   <Sun className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-                  <span>Cuaca 5 cabang kondusif untuk traffic toko</span>
+                  <span>
+                    {branchesWeather.length
+                      ? `Tanpa hujan di ${branchesWeather.length} cabang terpantau`
+                      : "Cuaca belum tersedia"}
+                  </span>
                 </>
               )}
             </span>
@@ -331,13 +378,16 @@ export const PerformanceHeader: React.FC<PerformanceHeaderProps> = ({
               onClick={handleToggleSource}
               className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold backdrop-blur-md border transition-colors cursor-pointer ${
                 isNight
-                  ? "bg-white/15 text-emerald-100 border-white/20 hover:bg-white/25"
+                  ? "bg-[#10242A]/90 text-emerald-100 border-white/20 hover:bg-white/25"
                   : "bg-white/85 text-[#183C30] border-[#124734]/15 hover:bg-white"
               }`}
               title="Klik untuk ganti sumber cuaca: BMKG + Live (Kalibrasi Curah Hujan) / BMKG Murni / Open-Meteo"
             >
               <Radio className="w-3 h-3 text-emerald-600 dark:text-emerald-300" />
-              <span>{featuredWeather?.sourceLabel || "BMKG + Live"} · {dateInfo.timeLabel} WIB</span>
+              <span>
+                {featuredWeather?.sourceLabel || "BMKG + Live"} ·{" "}
+                {dateInfo.timeLabel} WIB
+              </span>
             </button>
 
             <button
@@ -345,7 +395,7 @@ export const PerformanceHeader: React.FC<PerformanceHeaderProps> = ({
               onClick={handleCyclePreview}
               className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold backdrop-blur-md border transition-colors cursor-pointer ${
                 isNight
-                  ? "bg-white/10 text-emerald-100 border-white/15 hover:bg-white/20"
+                  ? "bg-[#10242A]/90 text-emerald-100 border-white/15 hover:bg-white/20"
                   : "bg-white/75 text-[#2D4A3F] border-[#124734]/15 hover:bg-white"
               }`}
               title="Pratinjau suasana animasi (Live / Pagi / Siang / Sore / Hujan / Malam)"
@@ -356,7 +406,7 @@ export const PerformanceHeader: React.FC<PerformanceHeaderProps> = ({
         </div>
 
         {/* ROW 3 (BELOW GREETING): 5-BRANCH HORIZONTAL LIVE WEATHER PILLS (Rain First, Left-to-Right!) */}
-        <div className="w-full overflow-x-auto pb-0.5 -mx-0.5 px-0.5">
+        <div className="mt-24 sm:mt-12 lg:mt-0 w-full overflow-x-auto pb-0.5 -mx-0.5 px-0.5">
           <div className="flex items-stretch gap-2 min-w-max">
             {branchesWeather.length > 0 ? (
               branchesWeather.map((b) => {
@@ -367,31 +417,39 @@ export const PerformanceHeader: React.FC<PerformanceHeaderProps> = ({
                     key={b.branchId}
                     type="button"
                     onClick={() =>
-                      setFocusedBranchId((prev) => (prev === b.branchId ? null : b.branchId))
+                      setFocusedBranchId((prev) =>
+                        prev === b.branchId ? null : b.branchId,
+                      )
                     }
-                    className={`group flex items-center gap-2.5 px-3 py-2 rounded-2xl backdrop-blur-xl border text-left transition-all cursor-pointer shadow-xs ${
+                    className={`group flex items-center gap-1.5 px-2 py-2 rounded-2xl backdrop-blur-xl border text-left transition-all cursor-pointer shadow-xs ${
                       isSelected
                         ? rainRow
                           ? isNight
                             ? "bg-sky-900/80 border-sky-300/60 text-white shadow-md"
                             : "bg-[#FBF9F4]/95 border-sky-400 text-sky-950 ring-2 ring-sky-300/50 shadow-md"
                           : isNight
-                          ? "bg-[#10242A]/90 border-emerald-400/60 text-white shadow-md"
-                          : "bg-[#FBF9F4]/95 border-[#124734]/40 text-[#143B2E] ring-2 ring-[#124734]/15 shadow-md"
+                            ? "bg-[#10242A]/90 border-emerald-400/60 text-white shadow-md"
+                            : "bg-[#FBF9F4]/95 border-[#124734]/40 text-[#143B2E] ring-2 ring-[#124734]/15 shadow-md"
                         : rainRow
-                        ? isNight
-                          ? "bg-sky-950/75 border-sky-400/35 text-sky-50 hover:bg-sky-900/80"
-                          : "bg-[#FBF9F4]/90 border-sky-300/80 text-[#183C30] hover:bg-white"
-                        : isNight
-                        ? "bg-[#10242A]/75 border-white/15 text-emerald-50 hover:bg-[#10242A]/90"
-                        : "bg-[#FBF9F4]/90 border-white/90 text-[#183C30] hover:bg-white"
+                          ? isNight
+                            ? "bg-sky-950/75 border-sky-400/35 text-sky-50 hover:bg-sky-900/80"
+                            : "bg-[#FBF9F4]/90 border-sky-300/80 text-[#183C30] hover:bg-white"
+                          : isNight
+                            ? "bg-[#10242A]/75 border-white/15 text-emerald-50 hover:bg-[#10242A]/90"
+                            : "bg-[#FBF9F4]/90 border-white/90 text-[#183C30] hover:bg-white"
                     }`}
-                    title={`${b.label} — ${b.streetRef} (${b.kelurahan}) · ${b.primary.sourceLabel} · Curah hujan ${b.primary.precipitationMm} mm · Kelembapan ${b.primary.humidity}% · Angin ${b.primary.windKmh} km/j`}
+                    title={`${b.label} - ${b.streetRef} (${b.kelurahan}) · ${b.primary.sourceLabel} · Curah hujan ${b.primary.precipitationMm ?? "N/A"} mm · Kelembapan ${b.primary.humidity}% · Angin ${b.primary.windKmh} km/j`}
                   >
-                    <WeatherIcon3D condition={b.primary.condition} isNight={isNight} size={32} />
+                    <WeatherIcon3D
+                      condition={b.primary.condition}
+                      isNight={isNight}
+                      size={26}
+                    />
                     <div className="leading-tight">
                       <div className="flex items-center gap-1.5">
-                        <span className="text-xs font-bold whitespace-nowrap">{b.label}</span>
+                        <span className="text-xs font-bold whitespace-nowrap">
+                          {b.label}
+                        </span>
                         <span className="text-xs font-extrabold tabular-nums">
                           {b.primary.tempC.toFixed(0)}°C
                         </span>
@@ -404,8 +462,8 @@ export const PerformanceHeader: React.FC<PerformanceHeaderProps> = ({
                                 ? "text-sky-300"
                                 : "text-sky-700"
                               : isNight
-                              ? "text-emerald-200/80"
-                              : "text-[#4D635B]"
+                                ? "text-emerald-200/80"
+                                : "text-[#4D635B]"
                           }`}
                         >
                           {b.primary.description}
@@ -414,7 +472,7 @@ export const PerformanceHeader: React.FC<PerformanceHeaderProps> = ({
                           <Droplets className="w-2.5 h-2.5" />
                           {b.primary.humidity}%
                         </span>
-                        <span className="opacity-70 hidden xl:inline-flex items-center gap-0.5 tabular-nums">
+                        <span className="opacity-70 hidden 2xl:inline-flex items-center gap-0.5 tabular-nums">
                           <Wind className="w-2.5 h-2.5" />
                           {b.primary.windKmh.toFixed(0)}
                         </span>
@@ -431,7 +489,9 @@ export const PerformanceHeader: React.FC<PerformanceHeaderProps> = ({
                     : "bg-[#FBF9F4]/90 border-white text-[#2D4A3F]"
                 }`}
               >
-                Memuat data cuaca resmi BMKG untuk 5 cabang (termasuk Lunar Tegal)...
+                {weatherReady
+                  ? "Sumber cuaca tidak merespons. Pembaruan otomatis setiap 15 menit."
+                  : "Memuat cuaca cabang..."}
               </div>
             )}
           </div>

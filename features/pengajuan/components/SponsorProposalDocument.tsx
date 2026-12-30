@@ -1,5 +1,6 @@
 "use client";
 
+import NextImage from "next/image";
 import React, { useEffect, useState, useRef } from "react";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
@@ -630,7 +631,7 @@ export const SponsorProposalDocument: React.FC<Props> = ({ followers }) => {
       <div className="flex items-center justify-between gap-4">
         {/* Left: Official ISY Logo */}
         <div className="flex items-center gap-3">
-          <img
+          <NextImage unoptimized width={512} height={512}
             src="/brand/logo-isy-dark.png"
             alt="Logo Optik I See You"
             className="h-10 w-auto object-contain"
@@ -655,7 +656,7 @@ export const SponsorProposalDocument: React.FC<Props> = ({ followers }) => {
 
         {/* Right: Slogan "for every you" Logo */}
         <div className="flex items-center justify-end">
-          <img
+          <NextImage unoptimized width={512} height={512}
             src="/brand/logo-for-every-you.png"
             alt="for every you"
             className="h-6 sm:h-7 w-auto object-contain opacity-85"
@@ -866,13 +867,13 @@ export const SponsorProposalDocument: React.FC<Props> = ({ followers }) => {
         <section className="proposal-page proposal-cover-page bg-white p-[18mm] sm:p-[20mm] min-h-[297mm] shadow-lg print:shadow-none border border-neutral-200 print:border-none relative flex flex-col justify-between print:break-after-page">
           {/* Header Logos */}
           <div className="flex items-center justify-between border-b-[2px] border-black pb-4">
-            <img
+            <NextImage unoptimized width={512} height={512}
               src="/brand/logo-isy-dark.png"
               alt="Optik I See You"
               className="h-12 w-auto object-contain"
             />
             <div className="text-right">
-              <img
+              <NextImage unoptimized width={512} height={512}
                 src="/brand/logo-for-every-you.png"
                 alt="for every you"
                 className="h-7 w-auto object-contain ml-auto opacity-90"
@@ -1086,7 +1087,7 @@ export const SponsorProposalDocument: React.FC<Props> = ({ followers }) => {
               <p>Hormat kami,</p>
               <p className="font-semibold text-gray-800">Divisi Kemitraan &amp; Sponsorship</p>
               <div className="h-16 flex items-center py-0.5">
-                <img
+                <NextImage unoptimized width={512} height={512}
                   src="/signatures/ttd-yossika.png"
                   alt="Tanda Tangan Yossika Putra"
                   className="h-14 w-auto object-contain"
@@ -1112,7 +1113,7 @@ export const SponsorProposalDocument: React.FC<Props> = ({ followers }) => {
               <p>Mengetahui,</p>
               <p className="font-semibold text-gray-800">Head of Marketing</p>
               <div className="h-16 flex items-center justify-end py-0.5">
-                <img
+                <NextImage unoptimized width={512} height={512}
                   src="/signatures/ttd-raja.png"
                   alt="Tanda Tangan Raja Satria"
                   className="h-12 w-auto object-contain"
@@ -1903,7 +1904,7 @@ export const SponsorProposalDocument: React.FC<Props> = ({ followers }) => {
                 <p className="font-bold uppercase text-[9pt] tracking-wider text-neutral-900">PIHAK PERTAMA</p>
                 <p className="text-[8pt] text-neutral-600">Penyelenggara (Optik I See You)</p>
                 <div className="h-16 flex items-center justify-center my-0.5">
-                  <img
+                  <NextImage unoptimized width={512} height={512}
                     src="/signatures/ttd-yossika.png"
                     alt="Tanda Tangan Yossika Putra"
                     className="h-14 w-auto object-contain"

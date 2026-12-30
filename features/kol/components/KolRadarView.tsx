@@ -1,5 +1,6 @@
 "use client";
 
+import NextImage from "next/image";
 import React, { useState, useMemo } from "react";
 import {
   Users,
@@ -1008,7 +1009,7 @@ Tim Marketing Optik I See You & Lunar Eyewear
                   <div className="relative shrink-0">
                     <div className="w-14 h-14 rounded-full bg-brand/10 border-2 border-brand/20 flex items-center justify-center font-bold text-brand text-base overflow-hidden">
                       {kol.profileImg ? (
-                        <img
+                        <NextImage unoptimized width={512} height={512}
                           src={kol.profileImg}
                           alt={kol.name}
                           className="w-full h-full object-cover object-top"
@@ -1283,7 +1284,7 @@ Tim Marketing Optik I See You & Lunar Eyewear
                       <div className="flex items-center gap-2.5">
                         <div className="w-8 h-8 rounded-full overflow-hidden shrink-0 bg-brand/10 border border-border flex items-center justify-center font-bold text-brand text-xs">
                           {kol.profileImg ? (
-                            <img
+                            <NextImage unoptimized width={512} height={512}
                               src={kol.profileImg}
                               alt={kol.name}
                               className="w-full h-full object-cover object-top"
@@ -1691,7 +1692,7 @@ Tim Marketing Optik I See You & Lunar Eyewear
               <div className="flex items-center gap-3">
                 <div className="w-11 h-11 rounded-full overflow-hidden shrink-0 bg-brand/10 border border-border flex items-center justify-center font-bold text-brand text-sm">
                   {previewRateCard.profileImg ? (
-                    <img
+                    <NextImage unoptimized width={512} height={512}
                       src={previewRateCard.profileImg}
                       alt={previewRateCard.name}
                       className="w-full h-full object-cover object-top"
@@ -1822,10 +1823,10 @@ Tim Marketing Optik I See You & Lunar Eyewear
                       onClick={() => setZoomScale((prev) => (prev > 1.2 ? 1 : 2))}
                       title={zoomScale > 1.2 ? "Klik untuk kembalikan ukuran (1x)" : "Klik untuk zoom 2x"}
                     >
-                      <img
+                      <NextImage unoptimized width={512} height={512}
                         src={previewRateCard.rateCardImage}
                         alt={`Flyer Rate Card ${previewRateCard.name}`}
-                        className="max-h-[56vh] object-contain rounded shadow-elevated"
+                        className="w-auto h-auto max-h-[56vh] object-contain rounded shadow-elevated"
                         draggable={false}
                       />
                     </div>

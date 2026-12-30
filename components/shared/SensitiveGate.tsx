@@ -1,5 +1,6 @@
 "use client";
 
+import {useRouter} from "next/navigation";
 import React, { useState, useEffect } from "react";
 import { Lock, Unlock, KeyRound, ShieldAlert, Eye, EyeOff, Loader2 } from "lucide-react";
 
@@ -16,6 +17,7 @@ export const SensitiveGate: React.FC<SensitiveGateProps> = ({
   subtitle = "Area ini memerlukan otentikasi kredensial khusus untuk menjaga kerahasiaan data internal.",
   children,
 }) => {
+  const router=useRouter();
   const [isUnlocked, setIsUnlocked] = useState<boolean | null>(null);
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -59,6 +61,7 @@ export const SensitiveGate: React.FC<SensitiveGateProps> = ({
       const result = await res.json();
 
       if (res.ok && result.success) {
+        router.refresh();
         setIsUnlocked(true);
         setPassword("");
       } else {

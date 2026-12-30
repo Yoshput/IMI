@@ -1,4 +1,9 @@
+import { isSectionUnlocked } from "@/lib/auth";
+import { ALL_BRANCH_LOCATIONS } from "@/lib/branch-locations";
 import { NextRequest, NextResponse } from "next/server";
+import { getDashboardServerSnapshot } from "@/lib/dashboard-snapshot";
+import { computeCycleByNumber } from "@/lib/cadence-config";
+import { tmpdir } from "node:os";
 import fs from "fs";
 import path from "path";
 import * as XLSX from "xlsx";
@@ -9,20 +14,18 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 let memorySheetsData: any = null;
-const TMP_DATA_PATH = path.join("/tmp", "real-sheets-data.json");
+const TMP_DATA_PATH = path.join(tmpdir(), "imi-sheets-cache.json");
 const LOCAL_DATA_PATH = path.join(process.cwd(), "lib/real-sheets-data.json");
 
 function saveSheetsData(data: any) {
   memorySheetsData = data;
   try {
-    const dir = path.dirname(LOCAL_DATA_PATH);
-    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
-    fs.writeFileSync(LOCAL_DATA_PATH, JSON.stringify(data, null, 2), "utf-8");
-  } catch {
-    // Read-only filesystem in Vercel lambda
-  }
-  try {
-    fs.writeFileSync(TMP_DATA_PATH, JSON.stringify(data, null, 2), "utf-8");
+    const staging = TMP_DATA_PATH + "." + process.pid + ".tmp";
+    fs.writeFileSync(staging, JSON.stringify(data), {
+      encoding: "utf-8",
+      mode: 0o600,
+    });
+    fs.renameSync(staging, TMP_DATA_PATH);
   } catch {
     // Fallback to memory
   }
@@ -30,7 +33,9 @@ function saveSheetsData(data: any) {
 
 function loadCachedSheetsData(): { data: any; ageMs: number } | null {
   if (memorySheetsData) {
-    const age = memorySheetsData.syncTimestamp ? Date.now() - new Date(memorySheetsData.syncTimestamp).getTime() : 0;
+    const age = memorySheetsData.syncTimestamp
+      ? Date.now() - new Date(memorySheetsData.syncTimestamp).getTime()
+      : 0;
     return { data: memorySheetsData, ageMs: Math.max(0, age) };
   }
   try {
@@ -38,7 +43,9 @@ function loadCachedSheetsData(): { data: any; ageMs: number } | null {
       const raw = fs.readFileSync(TMP_DATA_PATH, "utf-8");
       const data = JSON.parse(raw);
       memorySheetsData = data;
-      const age = data.syncTimestamp ? Date.now() - new Date(data.syncTimestamp).getTime() : 0;
+      const age = data.syncTimestamp
+        ? Date.now() - new Date(data.syncTimestamp).getTime()
+        : 0;
       return { data, ageMs: Math.max(0, age) };
     }
   } catch {}
@@ -47,7 +54,9 @@ function loadCachedSheetsData(): { data: any; ageMs: number } | null {
       const raw = fs.readFileSync(LOCAL_DATA_PATH, "utf-8");
       const data = JSON.parse(raw);
       memorySheetsData = data;
-      const age = data.syncTimestamp ? Date.now() - new Date(data.syncTimestamp).getTime() : 0;
+      const age = data.syncTimestamp
+        ? Date.now() - new Date(data.syncTimestamp).getTime()
+        : 0;
       return { data, ageMs: Math.max(0, age) };
     }
   } catch {}
@@ -100,7 +109,13 @@ function parseExcelDate(serial: any): string | null {
   }
   if (typeof serial === "string") {
     const s = serial.trim();
-    if (!s || s === "-" || s.toLowerCase() === "belum ada" || s.toLowerCase() === "libur") return null;
+    if (
+      !s ||
+      s === "-" ||
+      s.toLowerCase() === "belum ada" ||
+      s.toLowerCase() === "libur"
+    )
+      return null;
     if (/^\d{4}-\d{2}-\d{2}/.test(s)) {
       return s.slice(0, 10);
     }
@@ -126,14 +141,16 @@ function parseExcelDate(serial: any): string | null {
 function cleanNumber(val: any): number {
   if (val === null || val === undefined || val === "-") return 0;
   if (typeof val === "number") return Math.round(val * 100) / 100;
-  const str = String(val).replace(/[,.]/g, "").replace(/[^0-9-]/g, "");
+  const str = String(val)
+    .replace(/[,.]/g, "")
+    .replace(/[^0-9-]/g, "");
   const n = parseInt(str, 10);
   return isNaN(n) ? 0 : n;
 }
 
 function cleanMetric(val: any, isViewer = false): number {
   if (val === null || val === undefined || val === "-" || val === "") return 0;
-  
+
   if (typeof val === "number") {
     // Handles decimals like 12.5, 32.9 (representing 12.5k, 32.9k viewers)
     // or Indonesian thousand separators like 29.156 entered in Excel
@@ -149,7 +166,13 @@ function cleanMetric(val: any, isViewer = false): number {
   }
 
   const str = String(val).toLowerCase().trim();
-  if (str === "libur" || str === "tidak ada" || str === "belum ada" || str === "-") return 0;
+  if (
+    str === "libur" ||
+    str === "tidak ada" ||
+    str === "belum ada" ||
+    str === "-"
+  )
+    return 0;
 
   // Handles: 52,1k, 52.1k, 57,5k, 25rb, 1,1rb, 1.7rb, 14 rb, 214 rb, 643rb
   if (str.includes("rb") || str.includes("k")) {
@@ -228,13 +251,13 @@ function createColumnMapper(headerRow: any[]) {
     String(h || "")
       .toLowerCase()
       .replace(/[\s\r\n\t_]+/g, " ")
-      .trim()
+      .trim(),
   );
 
   const findIndex = (patterns: (string | RegExp)[]) => {
     for (const pattern of patterns) {
       const idx = headers.findIndex((h) =>
-        typeof pattern === "string" ? h.includes(pattern) : pattern.test(h)
+        typeof pattern === "string" ? h.includes(pattern) : pattern.test(h),
       );
       if (idx !== -1) return idx;
     }
@@ -248,12 +271,29 @@ function createColumnMapper(headerRow: any[]) {
     titleIdx: findIndex(["judul reels", "judul"]),
     pillarIdx: findIndex(["konten pilar", "pilar"]),
     reelsLinkIdx: findIndex(["link reels instagram", "link reels"]),
-    feedLinkIdx: findIndex(["link feed/carousel instagram", "link feed", "link carousel"]),
+    feedLinkIdx: findIndex([
+      "link feed/carousel instagram",
+      "link feed",
+      "link carousel",
+    ]),
     storyIdx: findIndex(["story instagram"]),
     threadsLinkIdx: findIndex(["link instagram threads", "threads"]),
-    tiktokLinkIdx: findIndex(["link video tik- tok", "tik- tok", "link tiktok", "tiktok"]),
-    igFollowersIdx: findIndex(["jumlah followers (instagram)", "followers (instagram)", "followers ig"]),
-    tiktokFollowersIdx: findIndex(["jumlah followers (tik-tok)", "followers (tik-tok)", "followers tiktok"]),
+    tiktokLinkIdx: findIndex([
+      "link video tik- tok",
+      "tik- tok",
+      "link tiktok",
+      "tiktok",
+    ]),
+    igFollowersIdx: findIndex([
+      "jumlah followers (instagram)",
+      "followers (instagram)",
+      "followers ig",
+    ]),
+    tiktokFollowersIdx: findIndex([
+      "jumlah followers (tik-tok)",
+      "followers (tik-tok)",
+      "followers tiktok",
+    ]),
     obstacleIdx: findIndex(["kendala content creator", "kendala"]),
     uploadDateIdx: findIndex(["tanggal upload", "tgl upload"]),
     evalTitleIdx: findIndex(["judul reels 2", "judul 2", "evaluasi judul"]),
@@ -267,7 +307,10 @@ async function syncSpreadsheetData() {
   const sheetUrl =
     "https://docs.google.com/spreadsheets/d/1BU0fIDP656Y-eue55bWVSxeaixSeFJwR3GP1n8kwBYc/export?format=xlsx";
 
-  const res = await fetch(sheetUrl, { cache: "no-store" });
+  const res = await fetch(sheetUrl, {
+    cache: "no-store",
+    signal: AbortSignal.timeout(18000),
+  });
   if (!res.ok) {
     throw new Error(`Gagal fetch Google Sheets: ${res.statusText}`);
   }
@@ -278,7 +321,9 @@ async function syncSpreadsheetData() {
 
   // 1. Process Rekap Story PWT (Nuha)
   const storySheet = workbook.Sheets["Rekap Story PWT"];
-  const rawStory: any[] = storySheet ? XLSX.utils.sheet_to_json(storySheet) : [];
+  const rawStory: any[] = storySheet
+    ? XLSX.utils.sheet_to_json(storySheet)
+    : [];
   const storyItems = rawStory
     .map((row, idx) => {
       let maxV = cleanMetric(row["Jumlah viewers terbanyak"], true);
@@ -294,7 +339,9 @@ async function syncSpreadsheetData() {
         storiesUploaded: cleanNumber(row["Jumlah Story di Upload"]),
         maxViewers: maxV,
         minViewers: minV,
-        dmInquiries: cleanNumber(row["Jumlah DM masuk dari Story"] ?? row["Jumlah DM masuk"]),
+        dmInquiries: cleanNumber(
+          row["Jumlah DM masuk dari Story"] ?? row["Jumlah DM masuk"],
+        ),
         frequentQuestions: row["Hal paling sering ditanyakan"] || "-",
         viralComments: cleanNumber(row["Jumlah Komentar Reels Viral"]),
         channelBroadcast: row["Posting Saluran Instagram"] || "-",
@@ -309,11 +356,47 @@ async function syncSpreadsheetData() {
   // 2. Process Branch Reels Sheets
   // 2. Process Branch Reels Sheets
   const branchConfigs = [
-    { sheetName: "Rekap PWT", picDefault: "Ilya", branchName: "Purwokerto (Pusat)", city: "Purwokerto", branchKey: "PWT", isKFollowers: true, isPWT: true },
-    { sheetName: "Rekap PBG", picDefault: "Dinda", branchName: "Purbalingga", city: "Purbalingga", branchKey: "PBG", isKFollowers: false },
-    { sheetName: "Rekap TGL", picDefault: "Amanda", branchName: "Lunar Eyewear Tegal (Second Brand)", city: "Tegal", branchKey: "TGL", isKFollowers: false },
-    { sheetName: "Rekap CLP", picDefault: "Intan", branchName: "Cilacap", city: "Cilacap", branchKey: "CLP", isKFollowers: false },
-    { sheetName: "Rekap WNS", picDefault: "Izza", branchName: "Wonosobo", city: "Wonosobo", branchKey: "WNS", isKFollowers: false },
+    {
+      sheetName: "Rekap PWT",
+      picDefault: "Ilya",
+      branchName: "Purwokerto (Pusat)",
+      city: "Purwokerto",
+      branchKey: "PWT",
+      isKFollowers: true,
+      isPWT: true,
+    },
+    {
+      sheetName: "Rekap PBG",
+      picDefault: "Dinda",
+      branchName: "Purbalingga",
+      city: "Purbalingga",
+      branchKey: "PBG",
+      isKFollowers: false,
+    },
+    {
+      sheetName: "Rekap TGL",
+      picDefault: "Amanda",
+      branchName: "Lunar Eyewear Tegal (Second Brand)",
+      city: "Tegal",
+      branchKey: "TGL",
+      isKFollowers: false,
+    },
+    {
+      sheetName: "Rekap CLP",
+      picDefault: "Intan",
+      branchName: "Cilacap",
+      city: "Cilacap",
+      branchKey: "CLP",
+      isKFollowers: false,
+    },
+    {
+      sheetName: "Rekap WNS",
+      picDefault: "Izza",
+      branchName: "Wonosobo",
+      city: "Wonosobo",
+      branchKey: "WNS",
+      isKFollowers: false,
+    },
   ];
 
   // Load IG live cache for live metric fallback
@@ -351,15 +434,34 @@ async function syncSpreadsheetData() {
     for (let i = 1; i < rawRows.length; i++) {
       const row = rawRows[i];
       if (!row || row.length === 0) continue;
-      const date = parseExcelDate(mapper.reportDateIdx !== -1 ? row[mapper.reportDateIdx] : (mapper.timestampIdx !== -1 ? row[mapper.timestampIdx] : null));
-      const title = String((mapper.titleIdx !== -1 ? row[mapper.titleIdx] : "") || "").trim();
-      const link = String((mapper.reelsLinkIdx !== -1 ? row[mapper.reelsLinkIdx] : "") || "").trim();
-      const pillar = String((mapper.pillarIdx !== -1 ? row[mapper.pillarIdx] : "") || "Umum").trim();
-      const feed = String((mapper.feedLinkIdx !== -1 ? row[mapper.feedLinkIdx] : "") || "").trim();
-      const threads = String((mapper.threadsLinkIdx !== -1 ? row[mapper.threadsLinkIdx] : "") || "").trim();
-      const tiktok = String((mapper.tiktokLinkIdx !== -1 ? row[mapper.tiktokLinkIdx] : "") || "").trim();
+      const date = parseExcelDate(
+        mapper.reportDateIdx !== -1
+          ? row[mapper.reportDateIdx]
+          : mapper.timestampIdx !== -1
+            ? row[mapper.timestampIdx]
+            : null,
+      );
+      const title = String(
+        (mapper.titleIdx !== -1 ? row[mapper.titleIdx] : "") || "",
+      ).trim();
+      const link = String(
+        (mapper.reelsLinkIdx !== -1 ? row[mapper.reelsLinkIdx] : "") || "",
+      ).trim();
+      const pillar = String(
+        (mapper.pillarIdx !== -1 ? row[mapper.pillarIdx] : "") || "Umum",
+      ).trim();
+      const feed = String(
+        (mapper.feedLinkIdx !== -1 ? row[mapper.feedLinkIdx] : "") || "",
+      ).trim();
+      const threads = String(
+        (mapper.threadsLinkIdx !== -1 ? row[mapper.threadsLinkIdx] : "") || "",
+      ).trim();
+      const tiktok = String(
+        (mapper.tiktokLinkIdx !== -1 ? row[mapper.tiktokLinkIdx] : "") || "",
+      ).trim();
 
-      const isLibur = !title || title === "-" || title.toLowerCase().includes("libur");
+      const isLibur =
+        !title || title === "-" || title.toLowerCase().includes("libur");
       if (!isLibur && link.startsWith("http")) {
         const info = { title, link, pillar, feed, threads, tiktok, date };
         if (date) linkByUploadDate[date] = info;
@@ -375,18 +477,37 @@ async function syncSpreadsheetData() {
     for (let i = 1; i < rawRows.length; i++) {
       const row = rawRows[i];
       if (!row || row.length === 0) continue;
-      const evalReportDate = parseExcelDate(mapper.reportDateIdx !== -1 ? row[mapper.reportDateIdx] : (mapper.timestampIdx !== -1 ? row[mapper.timestampIdx] : null));
-      const targetUploadDate = parseExcelDate(mapper.uploadDateIdx !== -1 ? row[mapper.uploadDateIdx] : null);
-      let evalTitle = String((mapper.evalTitleIdx !== -1 ? row[mapper.evalTitleIdx] : "") || "").trim();
-      const evalViewers = mapper.evalViewersIdx !== -1 ? row[mapper.evalViewersIdx] : null;
-      const evalLikes = mapper.evalLikesIdx !== -1 ? row[mapper.evalLikesIdx] : null;
-      const bonus = String((mapper.bonusIdx !== -1 ? row[mapper.bonusIdx] : "") || "-").trim();
+      const evalReportDate = parseExcelDate(
+        mapper.reportDateIdx !== -1
+          ? row[mapper.reportDateIdx]
+          : mapper.timestampIdx !== -1
+            ? row[mapper.timestampIdx]
+            : null,
+      );
+      const targetUploadDate = parseExcelDate(
+        mapper.uploadDateIdx !== -1 ? row[mapper.uploadDateIdx] : null,
+      );
+      let evalTitle = String(
+        (mapper.evalTitleIdx !== -1 ? row[mapper.evalTitleIdx] : "") || "",
+      ).trim();
+      const evalViewers =
+        mapper.evalViewersIdx !== -1 ? row[mapper.evalViewersIdx] : null;
+      const evalLikes =
+        mapper.evalLikesIdx !== -1 ? row[mapper.evalLikesIdx] : null;
+      const bonus = String(
+        (mapper.bonusIdx !== -1 ? row[mapper.bonusIdx] : "") || "-",
+      ).trim();
 
-      const isLibur = !evalTitle || evalTitle === "-" || evalTitle.toLowerCase() === "libur";
+      const isLibur =
+        !evalTitle || evalTitle === "-" || evalTitle.toLowerCase() === "libur";
       const viewers = cleanMetric(evalViewers, true);
       const likes = cleanMetric(evalLikes, false);
 
-      if (!isLibur && targetUploadDate && (viewers > 0 || likes > 0 || evalTitle.length > 2)) {
+      if (
+        !isLibur &&
+        targetUploadDate &&
+        (viewers > 0 || likes > 0 || evalTitle.length > 2)
+      ) {
         const evalObj = {
           evalReportDate,
           targetUploadDate,
@@ -411,23 +532,60 @@ async function syncSpreadsheetData() {
       const row = rawRows[i];
       if (!row || row.length === 0) continue;
 
-      const reportDate = parseExcelDate(mapper.reportDateIdx !== -1 ? row[mapper.reportDateIdx] : (mapper.timestampIdx !== -1 ? row[mapper.timestampIdx] : null));
-      const uploadDateRaw = mapper.uploadDateIdx !== -1 ? parseExcelDate(row[mapper.uploadDateIdx]) : null;
+      const reportDate = parseExcelDate(
+        mapper.reportDateIdx !== -1
+          ? row[mapper.reportDateIdx]
+          : mapper.timestampIdx !== -1
+            ? row[mapper.timestampIdx]
+            : null,
+      );
+      const uploadDateRaw =
+        mapper.uploadDateIdx !== -1
+          ? parseExcelDate(row[mapper.uploadDateIdx])
+          : null;
       const uploadDate = uploadDateRaw || reportDate;
-      const pic = (mapper.picIdx !== -1 && row[mapper.picIdx] ? String(row[mapper.picIdx]).trim() : "") || cfg.picDefault;
-      const rawTitle = String((mapper.titleIdx !== -1 ? row[mapper.titleIdx] : "") || "").trim();
-      const pillar = String((mapper.pillarIdx !== -1 ? row[mapper.pillarIdx] : "") || "Umum").trim();
-      let reelsLink = String((mapper.reelsLinkIdx !== -1 ? row[mapper.reelsLinkIdx] : "") || "").trim();
-      const feedLink = String((mapper.feedLinkIdx !== -1 ? row[mapper.feedLinkIdx] : "") || "").trim();
-      const threadsLink = String((mapper.threadsLinkIdx !== -1 ? row[mapper.threadsLinkIdx] : "") || "").trim();
-      const tiktokLink = String((mapper.tiktokLinkIdx !== -1 ? row[mapper.tiktokLinkIdx] : "") || "").trim();
-      const igFollowers = normalizeFollowers(mapper.igFollowersIdx !== -1 ? row[mapper.igFollowersIdx] : null, cfg.isKFollowers);
-      const tiktokFollowers = normalizeFollowers(mapper.tiktokFollowersIdx !== -1 ? row[mapper.tiktokFollowersIdx] : null, cfg.isKFollowers);
-      const obstacle = cleanObstacle(mapper.obstacleIdx !== -1 ? row[mapper.obstacleIdx] : "-");
+      const pic =
+        (mapper.picIdx !== -1 && row[mapper.picIdx]
+          ? String(row[mapper.picIdx]).trim()
+          : "") || cfg.picDefault;
+      const rawTitle = String(
+        (mapper.titleIdx !== -1 ? row[mapper.titleIdx] : "") || "",
+      ).trim();
+      const pillar = String(
+        (mapper.pillarIdx !== -1 ? row[mapper.pillarIdx] : "") || "Umum",
+      ).trim();
+      let reelsLink = String(
+        (mapper.reelsLinkIdx !== -1 ? row[mapper.reelsLinkIdx] : "") || "",
+      ).trim();
+      const feedLink = String(
+        (mapper.feedLinkIdx !== -1 ? row[mapper.feedLinkIdx] : "") || "",
+      ).trim();
+      const threadsLink = String(
+        (mapper.threadsLinkIdx !== -1 ? row[mapper.threadsLinkIdx] : "") || "",
+      ).trim();
+      const tiktokLink = String(
+        (mapper.tiktokLinkIdx !== -1 ? row[mapper.tiktokLinkIdx] : "") || "",
+      ).trim();
+      const igFollowers = normalizeFollowers(
+        mapper.igFollowersIdx !== -1 ? row[mapper.igFollowersIdx] : null,
+        cfg.isKFollowers,
+      );
+      const tiktokFollowers = normalizeFollowers(
+        mapper.tiktokFollowersIdx !== -1
+          ? row[mapper.tiktokFollowersIdx]
+          : null,
+        cfg.isKFollowers,
+      );
+      const obstacle = cleanObstacle(
+        mapper.obstacleIdx !== -1 ? row[mapper.obstacleIdx] : "-",
+      );
 
       if (!reportDate) continue;
 
-      const isDayOff = !rawTitle || rawTitle === "-" || rawTitle.toLowerCase().includes("libur");
+      const isDayOff =
+        !rawTitle ||
+        rawTitle === "-" ||
+        rawTitle.toLowerCase().includes("libur");
 
       if (isDayOff) {
         parsedRows.push({
@@ -470,7 +628,11 @@ async function syncSpreadsheetData() {
       } else {
         matchedEval = evaluationsList.find((e) => {
           if (!e.evalReportDate || !evalMatchDate) return false;
-          const daysDiff = Math.abs((new Date(e.evalReportDate).getTime() - new Date(evalMatchDate).getTime()) / (1000 * 3600 * 24));
+          const daysDiff = Math.abs(
+            (new Date(e.evalReportDate).getTime() -
+              new Date(evalMatchDate).getTime()) /
+              (1000 * 3600 * 24),
+          );
           if (daysDiff > 7) return false;
           const t1 = e.evalTitle.toLowerCase();
           const t2 = rawTitle.toLowerCase();
@@ -485,7 +647,13 @@ async function syncSpreadsheetData() {
 
       const cleanLink = (url: any) => {
         const s = String(url || "").trim();
-        if (!s || s.toLowerCase() === "libur" || s === "-" || !s.startsWith("http")) return "";
+        if (
+          !s ||
+          s.toLowerCase() === "libur" ||
+          s === "-" ||
+          !s.startsWith("http")
+        )
+          return "";
         return s;
       };
 
@@ -494,7 +662,8 @@ async function syncSpreadsheetData() {
 
       // If pillar contains a reel link while actualLink has carousel /p/, recover the reel link
       if (pillar.includes("/reel/")) {
-        if (!actualFeedLink && actualLink.includes("/p/")) actualFeedLink = actualLink;
+        if (!actualFeedLink && actualLink.includes("/p/"))
+          actualFeedLink = actualLink;
         actualLink = pillar;
       }
 
@@ -528,23 +697,30 @@ async function syncSpreadsheetData() {
         tiktokLink: cleanLink(tiktokLink),
         igFollowers,
         tiktokFollowers,
-        viewers: (matchedEval && matchedEval.viewers > 0) ? matchedEval.viewers : 0,
-        likes: (matchedEval && matchedEval.likes > 0) ? matchedEval.likes : 0,
+        viewers:
+          matchedEval && matchedEval.viewers > 0 ? matchedEval.viewers : 0,
+        likes: matchedEval && matchedEval.likes > 0 ? matchedEval.likes : 0,
         bonus: matchedEval ? matchedEval.bonus : "-",
         obstacle,
         isDayOff: false,
-        isEvaluated: !!(matchedEval && (matchedEval.viewers > 0 || matchedEval.likes > 0)),
+        isEvaluated: !!(
+          matchedEval &&
+          (matchedEval.viewers > 0 || matchedEval.likes > 0)
+        ),
         isLiveMetric: false,
-        evaluationCadence: (matchedEval && matchedEval.viewers > 0)
-          ? "H+3 Selesai"
-          : "Menunggu H+3",
+        evaluationCadence:
+          matchedEval && matchedEval.viewers > 0
+            ? "H+3 Selesai"
+            : "Menunggu H+3",
       });
     }
 
     // Add any evaluations that were not matched to an upload
     evaluationsList.forEach((e, idx) => {
       if (!matchedEvalIndices.has(idx)) {
-        let uploadInfo = linkByUploadDate[e.targetUploadDate] || linkByTitle[e.evalTitle.toLowerCase()];
+        let uploadInfo =
+          linkByUploadDate[e.targetUploadDate] ||
+          linkByTitle[e.evalTitle.toLowerCase()];
         parsedRows.push({
           id: `${cfg.sheetName.toLowerCase()}-eval-${idx}`,
           sheetKey: cfg.sheetName,
@@ -556,10 +732,14 @@ async function syncSpreadsheetData() {
           reportDate: e.targetUploadDate,
           uploadDate: e.targetUploadDate,
           evalReportDate: e.evalReportDate,
-          reelsTitle: uploadInfo?.title || (e.evalTitle.startsWith("http") ? "Konten Reels" : e.evalTitle),
+          reelsTitle:
+            uploadInfo?.title ||
+            (e.evalTitle.startsWith("http") ? "Konten Reels" : e.evalTitle),
           secondReelsTitle: e.evalTitle,
           contentPillar: uploadInfo?.pillar || "Umum",
-          reelsLink: uploadInfo?.link || (e.evalTitle.startsWith("http") ? e.evalTitle : ""),
+          reelsLink:
+            uploadInfo?.link ||
+            (e.evalTitle.startsWith("http") ? e.evalTitle : ""),
           feedLink: uploadInfo?.feed || "",
           threadsLink: uploadInfo?.threads || "",
           tiktokLink: uploadInfo?.tiktok || "",
@@ -612,23 +792,63 @@ async function syncSpreadsheetData() {
 
   const todayStr = getWibToday();
   const picTracker = [
-    { pic: "Nuha", role: "Rekap Story PWT", branch: "Purwokerto (Pusat)", sheetKey: "Rekap Story PWT", data: storyItems },
-    { pic: "Ilya", role: "Rekap Reels PWT", branch: "Purwokerto (Pusat)", sheetKey: "Rekap PWT", data: allBranchReels["Rekap PWT"] || [] },
-    { pic: "Dinda", role: "Rekap Reels PBG", branch: "Purbalingga", sheetKey: "Rekap PBG", data: allBranchReels["Rekap PBG"] || [] },
-    { pic: "Amanda", role: "Rekap Reels TGL", branch: "Lunar Eyewear Tegal (Second Brand)", sheetKey: "Rekap TGL", data: allBranchReels["Rekap TGL"] || [] },
-    { pic: "Intan", role: "Rekap Reels CLP", branch: "Cilacap", sheetKey: "Rekap CLP", data: allBranchReels["Rekap CLP"] || [] },
-    { pic: "Izza", role: "Rekap Reels WNS", branch: "Wonosobo", sheetKey: "Rekap WNS", data: allBranchReels["Rekap WNS"] || [] },
+    {
+      pic: "Nuha",
+      role: "Rekap Story PWT",
+      branch: "Purwokerto (Pusat)",
+      sheetKey: "Rekap Story PWT",
+      data: storyItems,
+    },
+    {
+      pic: "Ilya",
+      role: "Rekap Reels PWT",
+      branch: "Purwokerto (Pusat)",
+      sheetKey: "Rekap PWT",
+      data: allBranchReels["Rekap PWT"] || [],
+    },
+    {
+      pic: "Dinda",
+      role: "Rekap Reels PBG",
+      branch: "Purbalingga",
+      sheetKey: "Rekap PBG",
+      data: allBranchReels["Rekap PBG"] || [],
+    },
+    {
+      pic: "Amanda",
+      role: "Rekap Reels TGL",
+      branch: "Lunar Eyewear Tegal (Second Brand)",
+      sheetKey: "Rekap TGL",
+      data: allBranchReels["Rekap TGL"] || [],
+    },
+    {
+      pic: "Intan",
+      role: "Rekap Reels CLP",
+      branch: "Cilacap",
+      sheetKey: "Rekap CLP",
+      data: allBranchReels["Rekap CLP"] || [],
+    },
+    {
+      pic: "Izza",
+      role: "Rekap Reels WNS",
+      branch: "Wonosobo",
+      sheetKey: "Rekap WNS",
+      data: allBranchReels["Rekap WNS"] || [],
+    },
   ].map((p) => {
     const dates = p.data
       .map((d: any) => d.reportDate)
       .filter((d: any) => d && d <= todayStr)
       .sort();
-    const latestDate = dates.length > 0 ? dates[dates.length - 1] : "Belum pernah";
+    const latestDate =
+      dates.length > 0 ? dates[dates.length - 1] : "Belum pernah";
     const totalEntries = p.data.length;
 
     let daysBehind = 0;
     if (latestDate && latestDate.includes("-")) {
-      const diff = Math.floor((new Date(todayStr).getTime() - new Date(latestDate).getTime()) / (1000 * 3600 * 24));
+      const diff = Math.floor(
+        (new Date(todayStr).getTime() - new Date(latestDate).getTime()) /
+          (1000 * 3600 * 24),
+      );
       daysBehind = Math.max(0, diff);
     }
     const isUpToDate = daysBehind <= 1;
@@ -642,18 +862,29 @@ async function syncSpreadsheetData() {
       totalEntries: totalEntries,
       isUpToDate: isUpToDate,
       daysBehind: daysBehind,
-      statusText: isUpToDate ? "Lengkap & Up-to-date" : `Tertunda ${daysBehind} hari (Terakhir: ${latestDate})`,
+      statusText: isUpToDate
+        ? "Lengkap & Up-to-date"
+        : `Tertunda ${daysBehind} hari (Terakhir: ${latestDate})`,
       whatsappReminder: `Halo ${p.pic}, mengingatkan untuk pengisian laporan harian di Spreadsheet "${p.sheetKey}". Data terakhir tercatat per tanggal ${latestDate}. Mohon diupdate sebelum meeting evaluasi mingguan ya. Terima kasih!`,
     };
   });
 
   // Helper: Extract weekly evaluation data for a given 7-day period
-  const buildPeriodRecap = (startDate: string, endDate: string, meetingDateTitle: string, meetingStatus: string) => {
+  const buildPeriodRecap = (
+    startDate: string,
+    endDate: string,
+    meetingDateTitle: string,
+    meetingStatus: string,
+  ) => {
     const weeklyReels: any[] = [];
     Object.entries(allBranchReels).forEach(([sheet, rows]) => {
       rows.forEach((r) => {
-        const evaluatedInPeriod = r.evalReportDate && r.evalReportDate >= startDate && r.evalReportDate <= endDate;
-        const uploadedInPeriod = r.uploadDate && r.uploadDate >= startDate && r.uploadDate <= endDate;
+        const evaluatedInPeriod =
+          r.evalReportDate &&
+          r.evalReportDate >= startDate &&
+          r.evalReportDate <= endDate;
+        const uploadedInPeriod =
+          r.uploadDate && r.uploadDate >= startDate && r.uploadDate <= endDate;
 
         if (!r.isDayOff && (evaluatedInPeriod || uploadedInPeriod)) {
           let liveIg = findLiveReel(r.reelsLink, igLiveCache);
@@ -683,8 +914,14 @@ async function syncSpreadsheetData() {
             reelsLink: r.reelsLink,
             tiktokLink: r.tiktokLink,
             isEvaluated: r.isEvaluated || finalV > 0 || finalL > 0,
-            isLiveMetric: r.isLiveMetric || (!r.evalReportDate && (finalV > 0 || finalL > 0)),
-            evaluationStatus: r.evalReportDate ? "Evaluasi H+3 Selesai" : (finalV > 0 || finalL > 0 ? "Live Instagram (H-1/H-2)" : "Menunggu Evaluasi H+3"),
+            isLiveMetric:
+              r.isLiveMetric ||
+              (!r.evalReportDate && (finalV > 0 || finalL > 0)),
+            evaluationStatus: r.evalReportDate
+              ? "Evaluasi H+3 Selesai"
+              : finalV > 0 || finalL > 0
+                ? "Live Instagram (H-1/H-2)"
+                : "Menunggu Evaluasi H+3",
           });
         }
       });
@@ -702,13 +939,19 @@ async function syncSpreadsheetData() {
 
     dedupedReels.sort((a, b) => b.viewers - a.viewers);
 
-    const weeklyStories = storyItems.filter((s) => s.reportDate && s.reportDate >= startDate && s.reportDate <= endDate);
+    const weeklyStories = storyItems.filter(
+      (s) =>
+        s.reportDate && s.reportDate >= startDate && s.reportDate <= endDate,
+    );
     const questionCounts: Record<string, number> = {};
     let totalDms = 0;
     weeklyStories.forEach((s) => {
       totalDms += s.dmInquiries || 0;
       if (s.frequentQuestions && s.frequentQuestions !== "-") {
-        const items = s.frequentQuestions.split(/[,;\n]/).map((t: string) => t.trim()).filter(Boolean);
+        const items = s.frequentQuestions
+          .split(/[,;\n]/)
+          .map((t: string) => t.trim())
+          .filter(Boolean);
         items.forEach((it: string) => {
           questionCounts[it] = (questionCounts[it] || 0) + 1;
         });
@@ -717,7 +960,12 @@ async function syncSpreadsheetData() {
 
     const weeklyObstacles: any[] = [];
     weeklyStories.forEach((s) => {
-      if (s.obstacle && s.obstacle !== "-" && s.obstacle !== "tidak ada" && s.obstacle !== "belum ada") {
+      if (
+        s.obstacle &&
+        s.obstacle !== "-" &&
+        s.obstacle !== "tidak ada" &&
+        s.obstacle !== "belum ada"
+      ) {
         weeklyObstacles.push({
           date: s.reportDate,
           pic: "Nuha",
@@ -728,7 +976,13 @@ async function syncSpreadsheetData() {
       }
     });
     dedupedReels.forEach((r) => {
-      if (r.obstacle && r.obstacle !== "-" && r.obstacle !== "tidak ada" && r.obstacle !== "belum ada" && r.obstacle !== "libur") {
+      if (
+        r.obstacle &&
+        r.obstacle !== "-" &&
+        r.obstacle !== "tidak ada" &&
+        r.obstacle !== "belum ada" &&
+        r.obstacle !== "libur"
+      ) {
         weeklyObstacles.push({
           date: r.date,
           pic: r.pic,
@@ -745,9 +999,14 @@ async function syncSpreadsheetData() {
       endDate,
       meetingDateTitle,
       meetingStatus,
-      totalReelsUploaded: dedupedReels.filter((r) => r.uploadDate >= startDate && r.uploadDate <= endDate).length,
+      totalReelsUploaded: dedupedReels.filter(
+        (r) => r.uploadDate >= startDate && r.uploadDate <= endDate,
+      ).length,
       totalStoriesRecorded: weeklyStories.length,
-      totalStoriesUploaded: weeklyStories.reduce((acc: number, s: any) => acc + (s.storiesUploaded || 0), 0),
+      totalStoriesUploaded: weeklyStories.reduce(
+        (acc: number, s: any) => acc + (s.storiesUploaded || 0),
+        0,
+      ),
       totalDmInquiries: totalDms,
       topViralReels: dedupedReels.slice(0, 8),
       allWeeklyReels: dedupedReels,
@@ -762,105 +1021,105 @@ async function syncSpreadsheetData() {
     "2026-12-08",
     "2026-12-14",
     "Selasa, 15 Desember 2026 (Siklus 17 · 8–14 Des)",
-    "Evaluasi Rapat Terkini (Siklus 17 · 15 Des 2026)"
+    "Evaluasi Rapat Terkini (Siklus 17 · 15 Des 2026)",
   );
 
   const periodCycle16 = buildPeriodRecap(
     "2026-12-01",
     "2026-12-07",
     "Selasa, 8 Desember 2026 (Siklus 16 · 1–7 Des)",
-    "Evaluasi Rapat Minggu Lalu (Siklus 16 · 8 Des 2026)"
+    "Evaluasi Rapat Minggu Lalu (Siklus 16 · 8 Des 2026)",
   );
 
   const periodMonthDecember = buildPeriodRecap(
     "2026-12-01",
     "2026-12-31",
     "Laporan Bulanan Desember 2026 (1–31 Des)",
-    "Rekap Capaian Bulanan Desember 2026"
+    "Rekap Capaian Bulanan Desember 2026",
   );
 
   const periodCycle15 = buildPeriodRecap(
     "2026-11-24",
     "2026-11-30",
     "Selasa, 1 Desember 2026 (Siklus 15 · 24–30 Nov)",
-    "Evaluasi Rapat Bulanan (Siklus 15 · 1 Des 2026)"
+    "Evaluasi Rapat Bulanan (Siklus 15 · 1 Des 2026)",
   );
 
   const periodMonthNovember = buildPeriodRecap(
     "2026-11-01",
     "2026-11-30",
     "Laporan Bulanan November 2026 (1–30 Nov)",
-    "Rekap Capaian Bulanan November 2026"
+    "Rekap Capaian Bulanan November 2026",
   );
 
   const periodCycle14 = buildPeriodRecap(
     "2026-11-17",
     "2026-11-23",
     "Selasa, 24 November 2026 (Siklus 14 · 17–23 Nov)",
-    "Evaluasi Rapat Terkini (Siklus 14 · 24 Nov 2026)"
+    "Evaluasi Rapat Terkini (Siklus 14 · 24 Nov 2026)",
   );
 
   const periodCycle13 = buildPeriodRecap(
     "2026-11-10",
     "2026-11-16",
     "Selasa, 17 November 2026 (Siklus 13 · 10–16 Nov)",
-    "Evaluasi Rapat Minggu Lalu (Siklus 13 · 17 Nov 2026)"
+    "Evaluasi Rapat Minggu Lalu (Siklus 13 · 17 Nov 2026)",
   );
 
   const periodCycle12 = buildPeriodRecap(
     "2026-11-03",
     "2026-11-09",
     "Selasa, 10 November 2026 (Siklus 12 · 3–9 Nov)",
-    "Evaluasi Rapat Siklus 12 (10 Nov 2026)"
+    "Evaluasi Rapat Siklus 12 (10 Nov 2026)",
   );
 
   const periodCycle11 = buildPeriodRecap(
     "2026-10-27",
     "2026-11-02",
     "Selasa, 3 November 2026 (Siklus 11 · 27 Okt – 2 Nov)",
-    "Evaluasi Rapat Siklus 11 (3 Nov 2026)"
+    "Evaluasi Rapat Siklus 11 (3 Nov 2026)",
   );
 
   const periodCycle10 = buildPeriodRecap(
     "2026-10-20",
     "2026-10-26",
     "Selasa, 27 Oktober 2026 (Siklus 10 · 20–26 Okt)",
-    "Evaluasi Rapat Siklus 10 (27 Okt 2026)"
+    "Evaluasi Rapat Siklus 10 (27 Okt 2026)",
   );
 
   const periodCycle9 = buildPeriodRecap(
     "2026-10-13",
     "2026-10-19",
     "Selasa, 20 Oktober 2026 (Siklus 9 · 13–19 Okt)",
-    "Evaluasi Rapat Terkini (Siklus 9 · 20 Okt 2026)"
+    "Evaluasi Rapat Terkini (Siklus 9 · 20 Okt 2026)",
   );
 
   const periodCycle8 = buildPeriodRecap(
     "2026-10-06",
     "2026-10-12",
     "Selasa, 13 Oktober 2026 (Siklus 8 · 6–12 Okt)",
-    "Evaluasi Rapat Siklus 8 (13 Okt 2026)"
+    "Evaluasi Rapat Siklus 8 (13 Okt 2026)",
   );
 
   const periodCycle7 = buildPeriodRecap(
     "2026-09-29",
     "2026-10-05",
     "Selasa, 6 Oktober 2026 (Siklus 7 · 29 Sep – 5 Okt)",
-    "Evaluasi Rapat Siklus 7 (6 Okt 2026)"
+    "Evaluasi Rapat Siklus 7 (6 Okt 2026)",
   );
 
   const periodCycle6 = buildPeriodRecap(
     "2026-09-22",
     "2026-09-28",
     "Selasa, 29 September 2026 (Siklus 6 · 22–28 Sep)",
-    "Evaluasi Rapat Siklus 6 (29 Sep 2026)"
+    "Evaluasi Rapat Siklus 6 (29 Sep 2026)",
   );
 
   const periodCycle5 = buildPeriodRecap(
     "2026-09-15",
     "2026-09-21",
     "Selasa, 22 September 2026 (Siklus 5 · 15–21 Sep)",
-    "Evaluasi Historis Siklus 5 (22 Sep 2026)"
+    "Evaluasi Historis Siklus 5 (22 Sep 2026)",
   );
 
   // Extract spreadsheet followers per branch (H+3 latest recorded)
@@ -869,15 +1128,33 @@ async function syncSpreadsheetData() {
     const sheet = workbook.Sheets[cfg.sheetName];
     if (!sheet) return;
     const rawRows: any[] = XLSX.utils.sheet_to_json(sheet);
-    const withFollowers = rawRows.filter((r) => r["Jumlah Followers (Instagram)"] && r["Jumlah Followers (Instagram)"] !== "-");
+    const withFollowers = rawRows.filter(
+      (r) =>
+        r["Jumlah Followers (Instagram)"] &&
+        r["Jumlah Followers (Instagram)"] !== "-",
+    );
     const last = withFollowers[withFollowers.length - 1];
-    const followersCount = last ? normalizeFollowers(last["Jumlah Followers (Instagram)"], cfg.isKFollowers) : 0;
-    const lastDate = last ? parseExcelDate(last["Tanggal Laporan"] || last["Cap waktu"] || last["Tanggal Upload"]) : null;
+    const followersCount = last
+      ? normalizeFollowers(
+          last["Jumlah Followers (Instagram)"],
+          cfg.isKFollowers,
+        )
+      : 0;
+    const lastDate = last
+      ? parseExcelDate(
+          last["Tanggal Laporan"] ||
+            last["Cap waktu"] ||
+            last["Tanggal Upload"],
+        )
+      : null;
     spreadsheetFollowersByBranch[cfg.branchKey] = {
       branchName: cfg.branchName,
       city: cfg.city,
       followers: followersCount,
-      followersFormatted: followersCount >= 100000 ? Math.round(followersCount / 1000) + "K" : followersCount.toLocaleString("id-ID"),
+      followersFormatted:
+        followersCount >= 100000
+          ? Math.round(followersCount / 1000) + "K"
+          : followersCount.toLocaleString("id-ID"),
       lastRecordedDate: lastDate,
       pic: cfg.picDefault,
     };
@@ -891,7 +1168,10 @@ async function syncSpreadsheetData() {
     const rawRows: any[] = XLSX.utils.sheet_to_json(sheet);
     rawRows.forEach((r, idx) => {
       const b = r["Bonus"];
-      const numB = typeof b === "number" ? b : parseInt(String(b).replace(/[^0-9]/g, "")) || 0;
+      const numB =
+        typeof b === "number"
+          ? b
+          : parseInt(String(b).replace(/[^0-9]/g, "")) || 0;
       if (numB > 0) {
         const formatPic = (p: any) => {
           const s = String(p || "").trim();
@@ -915,40 +1195,67 @@ async function syncSpreadsheetData() {
     });
   });
 
-  allBonusEntries.sort((a, b) => (b.reviewDate || "").localeCompare(a.reviewDate || ""));
+  allBonusEntries.sort((a, b) =>
+    (b.reviewDate || "").localeCompare(a.reviewDate || ""),
+  );
 
   const byPicSummary: Record<string, any> = {};
   allBonusEntries.forEach((item) => {
     if (!byPicSummary[item.pic]) {
-      byPicSummary[item.pic] = { pic: item.pic, branch: item.branch, count: 0, totalAmount: 0, totalAmountFormatted: "" };
+      byPicSummary[item.pic] = {
+        pic: item.pic,
+        branch: item.branch,
+        count: 0,
+        totalAmount: 0,
+        totalAmountFormatted: "",
+      };
     }
     byPicSummary[item.pic].count++;
     byPicSummary[item.pic].totalAmount += item.bonusAmount;
-    byPicSummary[item.pic].totalAmountFormatted = "Rp " + byPicSummary[item.pic].totalAmount.toLocaleString("id-ID");
+    byPicSummary[item.pic].totalAmountFormatted =
+      "Rp " + byPicSummary[item.pic].totalAmount.toLocaleString("id-ID");
   });
 
   const bonusSummary = {
-    totalBonusPaid: allBonusEntries.reduce((sum, item) => sum + item.bonusAmount, 0),
-    totalBonusPaidFormatted: "Rp " + allBonusEntries.reduce((sum, item) => sum + item.bonusAmount, 0).toLocaleString("id-ID"),
+    totalBonusPaid: allBonusEntries.reduce(
+      (sum, item) => sum + item.bonusAmount,
+      0,
+    ),
+    totalBonusPaidFormatted:
+      "Rp " +
+      allBonusEntries
+        .reduce((sum, item) => sum + item.bonusAmount, 0)
+        .toLocaleString("id-ID"),
     totalEligibleVideos: allBonusEntries.length,
-    byPic: Object.values(byPicSummary).sort((a, b) => b.totalAmount - a.totalAmount),
+    byPic: Object.values(byPicSummary).sort(
+      (a, b) => b.totalAmount - a.totalAmount,
+    ),
     entries: allBonusEntries,
   };
 
   // Additional Operational Sheets
-  const designSheet = workbook.Sheets["Database Desain"] || workbook.Sheets["Form_Responses6"] || workbook.Sheets["Form Responses 6"];
-  const rawDesign: any[] = designSheet ? XLSX.utils.sheet_to_json(designSheet) : [];
+  const designSheet =
+    workbook.Sheets["Database Desain"] ||
+    workbook.Sheets["Form_Responses6"] ||
+    workbook.Sheets["Form Responses 6"];
+  const rawDesign: any[] = designSheet
+    ? XLSX.utils.sheet_to_json(designSheet)
+    : [];
   const databaseDesain: any[] = rawDesign.map((r, i) => {
     const rawTs = r["Cap waktu"] || r["Timestamp"] || r["timestamp"];
     const rawDate = r["Tanggal, Bulan"] || r["Tanggal"] || r["date"];
     const pic = String(r["Penginput"] || r["PIC"] || r["pic"] || "-").trim();
     const designName = String(
-      r["Nama Desain *tambahkan keterangan jika hasil Revisi (Contoh : Nama File-Revisi 2)"] ||
-      r["Nama Desain"] ||
-      r["designName"] ||
-      "-"
+      r[
+        "Nama Desain *tambahkan keterangan jika hasil Revisi (Contoh : Nama File-Revisi 2)"
+      ] ||
+        r["Nama Desain"] ||
+        r["designName"] ||
+        "-",
     ).trim();
-    const fileUrl = String(r["Upload File "] || r["Upload File"] || r["fileUrl"] || "").trim();
+    const fileUrl = String(
+      r["Upload File "] || r["Upload File"] || r["fileUrl"] || "",
+    ).trim();
     return {
       id: `desain-${i}`,
       timestamp: parseExcelDateTime(rawTs),
@@ -958,27 +1265,29 @@ async function syncSpreadsheetData() {
       fileUrl,
       creator: pic,
       designTitle: designName,
-      sourceSheet: 'Database Desain',
+      sourceSheet: "Database Desain",
     };
   });
 
   // Tab Rekap Desain (Form_Responses10) - Mas Yanuar Daily Design Log
-  const rekapDesainSheet = workbook.Sheets['Rekap Desain'];
+  const rekapDesainSheet = workbook.Sheets["Rekap Desain"];
   const rekapDesainEntries: any[] = [];
   if (rekapDesainSheet) {
-    const rawRekapRows: any[] = XLSX.utils.sheet_to_json(rekapDesainSheet, { header: 1 });
+    const rawRekapRows: any[] = XLSX.utils.sheet_to_json(rekapDesainSheet, {
+      header: 1,
+    });
     for (let i = 1; i < rawRekapRows.length; i++) {
       const row = rawRekapRows[i];
       if (!row || !row.length) continue;
       const rawTs = row[0];
       const rawDate = row[1];
-      const pic = String(row[2] || '').trim();
-      if (!pic || pic === '.') continue; // skip dummy test row
+      const pic = String(row[2] || "").trim();
+      if (!pic || pic === ".") continue; // skip dummy test row
 
-      const tasks = String(row[3] || '').trim();
+      const tasks = String(row[3] || "").trim();
       const completedCount = Number(row[4]) || 0;
-      const pendingCount = row[5] !== undefined ? String(row[5]).trim() : '-';
-      const obstacle = row[6] !== undefined ? String(row[6]).trim() : '-';
+      const pendingCount = row[5] !== undefined ? String(row[5]).trim() : "-";
+      const obstacle = row[6] !== undefined ? String(row[6]).trim() : "-";
 
       const timestamp = parseExcelDateTime(rawTs);
       const date = parseExcelShortDate(rawDate);
@@ -993,23 +1302,23 @@ async function syncSpreadsheetData() {
       ];
 
       designPairs.forEach((dp, dIdx) => {
-        const dName = String(dp.name || '').trim();
-        const dUrl = String(dp.url || '').trim();
-        if (dName && dName !== '-') {
+        const dName = String(dp.name || "").trim();
+        const dUrl = String(dp.url || "").trim();
+        if (dName && dName !== "-") {
           designs.push({ name: dName, fileUrl: dUrl });
           databaseDesain.push({
             id: `rekap-desain-${i}-${dIdx}`,
             timestamp,
             date,
-            pic: pic || 'Yanuar',
-            creator: pic || 'Yanuar',
+            pic: pic || "Yanuar",
+            creator: pic || "Yanuar",
             designName: dName,
             designTitle: dName,
             fileUrl: dUrl,
             tasks,
             obstacle,
             pendingCount,
-            sourceSheet: 'Rekap Desain',
+            sourceSheet: "Rekap Desain",
           });
         }
       });
@@ -1018,7 +1327,7 @@ async function syncSpreadsheetData() {
         id: `rekap-row-${i}`,
         timestamp,
         date,
-        pic: pic || 'Yanuar',
+        pic: pic || "Yanuar",
         tasks,
         completedCount,
         pendingCount,
@@ -1029,42 +1338,60 @@ async function syncSpreadsheetData() {
   }
 
   const proposalSheet = workbook.Sheets["Form Proposal"];
-  const rawProposal: any[] = proposalSheet ? XLSX.utils.sheet_to_json(proposalSheet) : [];
+  const rawProposal: any[] = proposalSheet
+    ? XLSX.utils.sheet_to_json(proposalSheet)
+    : [];
   const formProposal = rawProposal
     .filter(
       (r) =>
         (r["Nama Event/Kegiatan"] || r["Nama Perusahaan/Sekolah/Event"]) &&
-        String(r["Nama Event/Kegiatan"] || "").trim() !== "-"
+        String(r["Nama Event/Kegiatan"] || "").trim() !== "-",
     )
     .map((r, i) => {
-      const eventClean = String(r["Nama Event/Kegiatan"] || r["Nama Perusahaan/Sekolah/Event"] || "event")
+      const eventClean = String(
+        r["Nama Event/Kegiatan"] ||
+          r["Nama Perusahaan/Sekolah/Event"] ||
+          "event",
+      )
         .toLowerCase()
         .replace(/[^a-z0-9]/g, "")
         .slice(0, 24);
-      const dateClean = (parseExcelDate(r["Tanggal Pelaksanaan Event/Kegiatan"]) || "nodate").replace(/[^a-z0-9]/g, "");
-      const phoneClean = String(r["Nomor Hp Pengaju"] || "").replace(/[^0-9]/g, "").slice(-4);
+      const dateClean = (
+        parseExcelDate(r["Tanggal Pelaksanaan Event/Kegiatan"]) || "nodate"
+      ).replace(/[^a-z0-9]/g, "");
+      const phoneClean = String(r["Nomor Hp Pengaju"] || "")
+        .replace(/[^0-9]/g, "")
+        .slice(-4);
       const stableId = `prop_${eventClean}_${dateClean}_${phoneClean || i}`;
       return {
         id: `proposal-${i}`,
         stableId,
         timestamp: parseExcelDate(r["Cap waktu"]),
         institution: String(r["Nama Perusahaan/Sekolah/Event"] || "-").trim(),
-        targetBranch: String(r["Pengajuan Untuk Cabang"] || "Purwokerto").trim(),
+        targetBranch: String(
+          r["Pengajuan Untuk Cabang"] || "Purwokerto",
+        ).trim(),
         eventName: String(r["Nama Event/Kegiatan"] || "-").trim(),
         eventDate: parseExcelDate(r["Tanggal Pelaksanaan Event/Kegiatan"]),
-        description: String(r["Deskripsi Singkat Event/Kegiatan"] || "-").trim(),
+        description: String(
+          r["Deskripsi Singkat Event/Kegiatan"] || "-",
+        ).trim(),
         benefit: String(r["Banefit Yang Ditawarkan"] || "-").trim(),
         applicantName: String(r["Nama Pengaju"] || "-").trim(),
         applicantPhone: String(r["Nomor Hp Pengaju"] || "-").trim(),
         fileUrl: String(r["File Proposal Event/Kegiatan"] || "").trim(),
-        sheetNote: r["Kolom 1"] && String(r["Kolom 1"]).trim() !== "-" ? String(r["Kolom 1"]).trim() : "",
+        sheetNote:
+          r["Kolom 1"] && String(r["Kolom 1"]).trim() !== "-"
+            ? String(r["Kolom 1"]).trim()
+            : "",
       };
     });
 
   // ─── Live Web Proposals from optikiseeyou.com / Cloudflare R2 ───
   let webProposals: any[] = [];
   try {
-    const r2Url = "https://pub-e4717ece411e494f82f5057d8bb6382b.r2.dev/data/sponsorships.json";
+    const r2Url =
+      "https://pub-e4717ece411e494f82f5057d8bb6382b.r2.dev/data/sponsorships.json";
     const sponsorRes = await fetch(r2Url, {
       cache: "no-store",
       headers: { "User-Agent": "OptikISeeYou-Intelligence/1.0" },
@@ -1073,13 +1400,21 @@ async function syncSpreadsheetData() {
       const liveJson = await sponsorRes.json();
       if (Array.isArray(liveJson)) {
         webProposals = liveJson.map((item: any, i: number) => {
-          const eventClean = String(item.namaKegiatan || item.instansi || "event")
+          const eventClean = String(
+            item.namaKegiatan || item.instansi || "event",
+          )
             .toLowerCase()
             .replace(/[^a-z0-9]/g, "")
             .slice(0, 24);
-          const dateClean = String(item.tanggalKegiatan || "nodate").replace(/[^a-z0-9]/g, "");
-          const phoneClean = String(item.whatsapp || "").replace(/[^0-9]/g, "").slice(-4);
-          const stableId = item.id || `prop_${eventClean}_${dateClean}_${phoneClean || i}`;
+          const dateClean = String(item.tanggalKegiatan || "nodate").replace(
+            /[^a-z0-9]/g,
+            "",
+          );
+          const phoneClean = String(item.whatsapp || "")
+            .replace(/[^0-9]/g, "")
+            .slice(-4);
+          const stableId =
+            item.id || `prop_${eventClean}_${dateClean}_${phoneClean || i}`;
           const benefitStr = Array.isArray(item.bentukSponsor)
             ? item.bentukSponsor.join(", ")
             : String(item.bentukSponsor || "-");
@@ -1099,7 +1434,9 @@ async function syncSpreadsheetData() {
             institution: String(item.instansi || "-").trim(),
             targetBranch: String(item.cabang || "Purwokerto").trim(),
             eventName: String(item.namaKegiatan || "-").trim(),
-            eventDate: item.tanggalKegiatan ? String(item.tanggalKegiatan).slice(0, 10) : null,
+            eventDate: item.tanggalKegiatan
+              ? String(item.tanggalKegiatan).slice(0, 10)
+              : null,
             description: String(item.resumeKegiatan || "-").trim(),
             benefit: benefitStr,
             applicantName: String(item.nama || "-").trim(),
@@ -1118,12 +1455,20 @@ async function syncSpreadsheetData() {
   const combinedProposal = [...webProposals];
   for (const p of formProposal) {
     const isDup = combinedProposal.some((w) => {
-      if (w.id === p.id || (w.stableId && w.stableId === p.stableId)) return true;
-      const nameW = String(w.eventName || "").trim().toLowerCase();
-      const nameP = String(p.eventName || "").trim().toLowerCase();
+      if (w.id === p.id || (w.stableId && w.stableId === p.stableId))
+        return true;
+      const nameW = String(w.eventName || "")
+        .trim()
+        .toLowerCase();
+      const nameP = String(p.eventName || "")
+        .trim()
+        .toLowerCase();
       const phoneW = String(w.applicantPhone || "").replace(/[^0-9]/g, "");
       const phoneP = String(p.applicantPhone || "").replace(/[^0-9]/g, "");
-      const validPhoneMatch = phoneW.length >= 6 && phoneP.length >= 6 && phoneW.slice(-8) === phoneP.slice(-8);
+      const validPhoneMatch =
+        phoneW.length >= 6 &&
+        phoneP.length >= 6 &&
+        phoneW.slice(-8) === phoneP.slice(-8);
       return nameW && nameP && nameW === nameP && validPhoneMatch;
     });
     if (!isDup) {
@@ -1132,84 +1477,119 @@ async function syncSpreadsheetData() {
   }
 
   const pengajuanSheet = workbook.Sheets["Form Pengajuan"];
-  const rawPengajuan: any[] = pengajuanSheet ? XLSX.utils.sheet_to_json(pengajuanSheet) : [];
+  const rawPengajuan: any[] = pengajuanSheet
+    ? XLSX.utils.sheet_to_json(pengajuanSheet)
+    : [];
   const formPengajuan = rawPengajuan.map((r, i) => ({
     id: `pengajuan-${i}`,
     timestamp: parseExcelDate(r["Cap waktu"]),
     branch: r["Cabang"] || "-",
-    applicantName: (r["Nama Pengaju"] || "-").replace(/^(Mba|Mas|Pak|Bu|Kak)\s+/i, "").trim(),
-    requestedItems: r["Alat/barang yang diajukan (tuliskan juga jumlahnya)"] || "-",
+    applicantName: (r["Nama Pengaju"] || "-")
+      .replace(/^(Mba|Mas|Pak|Bu|Kak)\s+/i, "")
+      .trim(),
+    requestedItems:
+      r["Alat/barang yang diajukan (tuliskan juga jumlahnya)"] || "-",
     purpose: r["Tujuan/alasan pengajuan"] || "-",
   }));
 
-    const totalNetworkIG = Object.values(spreadsheetFollowersByBranch).reduce(
-      (sum: number, b: any) => sum + (b.followers || 0),
-      0
-    );
-    const totalNetworkTT = Object.values(allFollowerDaily).reduce(
-      (sum: number, list: any[]) => {
-        const last = list && list.length > 0 ? list[list.length - 1] : null;
-        return sum + (last?.tiktokFollowers || 0);
-      },
-      0
-    );
+  const totalNetworkIG = Object.values(spreadsheetFollowersByBranch).reduce(
+    (sum: number, b: any) => sum + (b.followers || 0),
+    0,
+  );
+  const totalNetworkTT = Object.values(allFollowerDaily).reduce(
+    (sum: number, list: any[]) => {
+      const last = list && list.length > 0 ? list[list.length - 1] : null;
+      return sum + (last?.tiktokFollowers || 0);
+    },
+    0,
+  );
 
-    const output = {
-      syncTimestamp: new Date().toISOString(),
-      sourceUrl:
-        "https://docs.google.com/spreadsheets/d/1BU0fIDP656Y-eue55bWVSxeaixSeFJwR3GP1n8kwBYc/edit?usp=sharing",
-      officialAccounts: [
-        { name: "Optik I See You Purwokerto (Pusat)", handle: "@iseeyou.glasses", url: "https://www.instagram.com/iseeyou.glasses/", city: "Purwokerto", pic: "Ilya & Nuha" },
-        { name: "Optik I See You Purbalingga", handle: "@iseeyou.purbalingga", url: "https://www.instagram.com/iseeyou.purbalingga/", city: "Purbalingga", pic: "Dinda" },
-        { name: "Optik I See You Cilacap", handle: "@iseeyou.cilacap", url: "https://www.instagram.com/iseeyou.cilacap/", city: "Cilacap", pic: "Intan" },
-        { name: "Optik I See You Wonosobo", handle: "@iseeyou.wonosobo", url: "https://www.instagram.com/iseeyou.wonosobo/", city: "Wonosobo", pic: "Izza" },
-        { name: "Lunar Eyewear Tegal (Second Brand)", handle: "@lunareyewear.co", url: "https://www.instagram.com/lunareyewear.co", city: "Tegal", pic: "Amanda" },
-      ],
-      picTracker: picTracker,
-      storyData: storyItems,
-      branchReels: allBranchReels,
-      dailyFollowersTracker: allFollowerDaily,
-      spreadsheetFollowersByBranch: spreadsheetFollowersByBranch,
-      bonusSummary: bonusSummary,
-      databaseDesain: databaseDesain,
-      rekapDesain: rekapDesainEntries,
-      formProposal: combinedProposal,
-      formPengajuan: formPengajuan,
-      executiveRecap: {
-        meetingTarget: "Rapat Evaluasi Mingguan (Selasa, 15 Desember 2026)",
-        activeCycleId: "cycle-17",
-        liveFollowersByBranch: igLiveCache?.accounts || null,
-        spreadsheetFollowersByBranch: spreadsheetFollowersByBranch,
-        igLiveCache: igLiveCache || null,
-        bonusSummary: bonusSummary,
-        latestTotalNetworkFollowers: {
-          instagram: totalNetworkIG,
-          tiktok: totalNetworkTT,
-        },
-        periods: {
-          cycle17: periodCycle17,
-          cycle16: periodCycle16,
-          cycle15: periodCycle15,
-          cycle14: periodCycle14,
-          cycle13: periodCycle13,
-          cycle12: periodCycle12,
-          cycle11: periodCycle11,
-          cycle10: periodCycle10,
-          cycle9: periodCycle9,
-          cycle8: periodCycle8,
-          cycle7: periodCycle7,
-          cycle6: periodCycle6,
-          cycle5: periodCycle5,
-          monthDecember: periodMonthDecember,
-          monthNovember: periodMonthNovember,
-          // Backward-compatibility keys for existing UI components:
-          currentMeeting: periodCycle17,
-          lastTuesday: periodCycle16,
-          nextTuesday: periodCycle15,
-        },
-        activePeriodKey: "currentMeeting",
+  const output = {
+    syncTimestamp: new Date().toISOString(),
+    sourceUrl:
+      "https://docs.google.com/spreadsheets/d/1BU0fIDP656Y-eue55bWVSxeaixSeFJwR3GP1n8kwBYc/edit?usp=sharing",
+    officialAccounts: [
+      {
+        name: "Optik I See You Purwokerto (Pusat)",
+        handle: "@iseeyou.glasses",
+        url: "https://www.instagram.com/iseeyou.glasses/",
+        city: "Purwokerto",
+        pic: "Ilya & Nuha",
       },
-    };
+      {
+        name: "Optik I See You Purbalingga",
+        handle: "@iseeyou.purbalingga",
+        url: "https://www.instagram.com/iseeyou.purbalingga/",
+        city: "Purbalingga",
+        pic: "Dinda",
+      },
+      {
+        name: "Optik I See You Cilacap",
+        handle: "@iseeyou.cilacap",
+        url: "https://www.instagram.com/iseeyou.cilacap/",
+        city: "Cilacap",
+        pic: "Intan",
+      },
+      {
+        name: "Optik I See You Wonosobo",
+        handle: "@iseeyou.wonosobo",
+        url: "https://www.instagram.com/iseeyou.wonosobo/",
+        city: "Wonosobo",
+        pic: "Izza",
+      },
+      {
+        name: "Lunar Eyewear Tegal (Second Brand)",
+        handle: "@lunareyewear.co",
+        url: "https://www.instagram.com/lunareyewear.co",
+        city: "Tegal",
+        pic: "Amanda",
+      },
+    ],
+    picTracker: picTracker,
+    storyData: storyItems,
+    branchReels: allBranchReels,
+    dailyFollowersTracker: allFollowerDaily,
+    spreadsheetFollowersByBranch: spreadsheetFollowersByBranch,
+    bonusSummary: bonusSummary,
+    databaseDesain: databaseDesain,
+    rekapDesain: rekapDesainEntries,
+    formProposal: combinedProposal,
+    formPengajuan: formPengajuan,
+    executiveRecap: {
+      meetingTarget: "Rapat Evaluasi Mingguan (Selasa, 15 Desember 2026)",
+      activeCycleId: "cycle-17",
+      liveFollowersByBranch: igLiveCache?.accounts || null,
+      spreadsheetFollowersByBranch: spreadsheetFollowersByBranch,
+      igLiveCache: igLiveCache || null,
+      bonusSummary: bonusSummary,
+      latestTotalNetworkFollowers: {
+        instagram: totalNetworkIG,
+        tiktok: totalNetworkTT,
+      },
+      periods: {
+        cycle17: periodCycle17,
+        cycle16: periodCycle16,
+        cycle15: periodCycle15,
+        cycle14: periodCycle14,
+        cycle13: periodCycle13,
+        cycle12: periodCycle12,
+        cycle11: periodCycle11,
+        cycle10: periodCycle10,
+        cycle9: periodCycle9,
+        cycle8: periodCycle8,
+        cycle7: periodCycle7,
+        cycle6: periodCycle6,
+        cycle5: periodCycle5,
+        monthDecember: periodMonthDecember,
+        monthNovember: periodMonthNovember,
+        // Backward-compatibility keys for existing UI components:
+        currentMeeting: periodCycle17,
+        lastTuesday: periodCycle16,
+        nextTuesday: periodCycle15,
+      },
+      activePeriodKey: "currentMeeting",
+    },
+  };
 
   saveSheetsData(output);
 
@@ -1221,7 +1601,7 @@ async function syncSpreadsheetData() {
     Object.values(allBranchReels).forEach((rows: any[]) => {
       rows.forEach((r) => {
         const urls = [r.reelsLink, r.feedLink].filter(
-          (u: string) => u && u.startsWith("https://www.instagram.com/")
+          (u: string) => u && u.startsWith("https://www.instagram.com/"),
         );
         urls.forEach((u: string) => allReelUrls.push(u));
       });
@@ -1232,8 +1612,11 @@ async function syncSpreadsheetData() {
       // Fire-and-forget: update IG cache with all discovered URLs
       (async () => {
         try {
-          const igCachePath = path.join(process.cwd(), "lib/instagram-live-cache.json");
-          let igCache: any = { lastSync: null, accounts: {}, reels: {} };
+          const igCachePath = path.join(tmpdir(), "imi-instagram-pending.json");
+          let igCache: any = {
+            ...igLiveCache,
+            reels: { ...igLiveCache?.reels },
+          };
           if (fs.existsSync(igCachePath)) {
             igCache = JSON.parse(fs.readFileSync(igCachePath, "utf-8"));
           }
@@ -1242,7 +1625,13 @@ async function syncSpreadsheetData() {
           let newUrlsAdded = 0;
           for (const url of uniqueUrls) {
             if (!igCache.reels[url]) {
-              igCache.reels[url] = { url, likes: 0, viewers: 0, comments: 0, pendingSync: true };
+              igCache.reels[url] = {
+                url,
+                likes: 0,
+                viewers: 0,
+                comments: 0,
+                pendingSync: true,
+              };
               newUrlsAdded++;
             }
           }
@@ -1250,7 +1639,11 @@ async function syncSpreadsheetData() {
           if (newUrlsAdded > 0) {
             igCache.pendingSyncUrls = uniqueUrls;
             try {
-              fs.writeFileSync(igCachePath, JSON.stringify(igCache, null, 2), "utf-8");
+              fs.writeFileSync(
+                igCachePath,
+                JSON.stringify(igCache, null, 2),
+                "utf-8",
+              );
             } catch {
               // Serverless read-only fallback
             }
@@ -1267,33 +1660,101 @@ async function syncSpreadsheetData() {
   return output;
 }
 
+let pending: ReturnType<typeof syncSpreadsheetData> | undefined;
+function refreshSheets() {
+  return (pending ??= syncSpreadsheetData().finally(() => {
+    pending = undefined;
+  }));
+}
+function project(
+  req: NextRequest,
+  data: Parameters<typeof getDashboardServerSnapshot>[0],
+) {
+  if (!data) return null;
+  const view = req.nextUrl.searchParams.get("view");
+  if (view === "landing") {
+    return {
+      branchReels: Object.fromEntries(
+        ALL_BRANCH_LOCATIONS.map((b) => [
+          b.branchId,
+          (data.branchReels["Rekap " + b.code] || [])
+            .filter((r) => !r.isDayOff)
+            .map((r) => ({ likes: r.likes })),
+        ]),
+      ),
+      spreadsheetFollowersByBranch: Object.fromEntries(
+        ALL_BRANCH_LOCATIONS.map((b) => [
+          b.branchId,
+          {
+            instagram: (data.branchReels["Rekap " + b.code] || [])
+              .filter((r) => r.igFollowers > 0)
+              .sort((a, b) => b.reportDate.localeCompare(a.reportDate))[0]
+              ?.igFollowers,
+          },
+        ]),
+      ),
+    };
+  }
+  if (view === "dashboard") return getDashboardServerSnapshot(data);
+  if (view === "pic") {
+    const cycle = Number(req.nextUrl.searchParams.get("cycle"));
+    if (!Number.isSafeInteger(cycle) || cycle < 1 || cycle > 10000) return null;
+    const { startDate, endDate } = computeCycleByNumber(cycle);
+    const inside = (row: { reportDate: string | null }) =>
+      !!row.reportDate &&
+      row.reportDate >= startDate &&
+      row.reportDate <= endDate;
+    return {
+      nuhaStory: data.storyData.filter(inside),
+      branchReels: Object.fromEntries(
+        Object.entries(data.branchReels).map(([key, items]) => [
+          key,
+          items.filter(inside),
+        ]),
+      ),
+    };
+  }
+  return data;
+}
 
 // GET: returns cached data or automatically syncs if older than 5 minutes or fresh requested
 export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
-    const forceFresh = searchParams.get("fresh") === "true" || searchParams.get("force") === "true";
+    if (
+      searchParams.get("view") !== "landing" &&
+      !(await isSectionUnlocked("workspace"))
+    )
+      return NextResponse.json({ success: false }, { status: 401 });
+    const forceFresh =
+      searchParams.get("view")!=="landing" && (searchParams.get("fresh") === "true" ||
+      searchParams.get("force") === "true");
 
     const cached = loadCachedSheetsData();
     const MAX_CACHE_AGE_MS = 5 * 60 * 1000;
 
     // If cache is younger than 5 minutes (300,000 ms) and force is not requested, return fast cache
-    if (cached && cached.ageMs < MAX_CACHE_AGE_MS && !forceFresh) {
+    if (
+      cached &&
+      (cached.ageMs < MAX_CACHE_AGE_MS ||
+        req.nextUrl.searchParams.get("view") === "pic") &&
+      !forceFresh
+    ) {
       return NextResponse.json({
         success: true,
-        data: cached.data,
+        data: project(req, cached.data),
         source: "cache",
         ageSeconds: Math.round(cached.ageMs / 1000),
       });
     }
 
     // Otherwise, perform live automatic sync
-    const freshData = await syncSpreadsheetData();
+    const freshData = await refreshSheets();
     saveSheetsData(freshData);
 
     return NextResponse.json({
       success: true,
-      data: freshData,
+      data: project(req, freshData),
       source: "live_sync",
       ageSeconds: 0,
     });
@@ -1304,7 +1765,7 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({
         success: true,
         data: {
-          ...cached.data,
+          ...project(req, cached.data),
           isStale: true,
           lastSuccessfulSync: cached.data.syncTimestamp,
         },
@@ -1312,7 +1773,10 @@ export async function GET(req: NextRequest) {
         warning: `Live sync Google Sheets gagal (${err.message}). Menampilkan snapshot data terakhir yang berhasil tersimpan (${cached.data.syncTimestamp || "tersimpan"}).`,
       });
     }
-    return NextResponse.json({ success: false, error: err.message }, { status: 500 });
+    return NextResponse.json(
+      { success: false, error: err.message },
+      { status: 500 },
+    );
   }
 }
 
@@ -1320,27 +1784,25 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
     const envSecret = process.env.SYNC_SECRET || process.env.WEBHOOK_SECRET;
-    if (envSecret) {
-      const authHeader = req.headers.get("authorization");
-      const urlSecret = new URL(req.url).searchParams.get("secret");
-      const referer = req.headers.get("referer");
-      const host = req.headers.get("host");
-      const isInternal = referer && host && referer.includes(host);
-      if (!isInternal && authHeader !== `Bearer ${envSecret}` && urlSecret !== envSecret) {
-        return NextResponse.json({ success: false, error: "Unauthorized sync request" }, { status: 401 });
-      }
-    }
+    const webhook =
+      envSecret && req.headers.get("authorization") === `Bearer ${envSecret}`;
+    if (!webhook && !(await isSectionUnlocked("workspace")))
+      return NextResponse.json({ success: false }, { status: 401 });
 
-    const data = await syncSpreadsheetData();
+    const data = await refreshSheets();
     saveSheetsData(data);
+    if (webhook) return NextResponse.json({ success: true });
 
     return NextResponse.json({
       success: true,
       message: "Sinkronisasi Google Sheets berhasil diperbarui!",
-      data,
+      data: project(req, data),
       source: "live_sync",
     });
   } catch (err: any) {
-    return NextResponse.json({ success: false, error: err.message }, { status: 500 });
+    return NextResponse.json(
+      { success: false, error: err.message },
+      { status: 500 },
+    );
   }
 }

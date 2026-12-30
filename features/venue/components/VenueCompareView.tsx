@@ -48,8 +48,8 @@ export const VenueCompareView: React.FC<VenueCompareViewProps> = ({ initialVenue
         }
       };
       load();
-    } else if (initialVenues.length >= 2 && selectedIds.length === 0) {
-      setSelectedIds(initialVenues.slice(0, 3).map((v) => v.id));
+    } else if (initialVenues.length >= 2) {
+      setSelectedIds(ids=>ids.length?ids:initialVenues.slice(0, 3).map((v) => v.id));
     }
   }, [initialVenues]);
 

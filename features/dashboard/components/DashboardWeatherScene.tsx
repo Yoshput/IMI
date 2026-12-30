@@ -1083,6 +1083,10 @@ export const DashboardWeatherScene: React.FC<DashboardWeatherSceneProps> = ({
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
+    const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let visible=true;
+    const observer=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;});
+    observer.observe(canvas);
     let rafId = 0;
     let width = 1200;
     let height = 248;
@@ -1107,8 +1111,7 @@ export const DashboardWeatherScene: React.FC<DashboardWeatherSceneProps> = ({
       pointerRef.current.ty = Math.max(-0.5, Math.min(0.5, (e.clientY - rect.top) / rect.height - 0.5));
     };
 
-    resize();
-    window.addEventListener("resize", resize);
+
     window.addEventListener("mousemove", handleMouseMove, { passive: true });
 
     const towers: SkylineTower[] = [
@@ -1182,6 +1185,7 @@ export const DashboardWeatherScene: React.FC<DashboardWeatherSceneProps> = ({
     let elapsed = 0;
 
     const frame = (ts: number) => {
+      if(!visible&&!reduced){rafId=requestAnimationFrame(frame);return;}
       const dt = Math.min(0.05, (ts - lastTs) / 1000);
       lastTs = ts;
       elapsed += dt;
@@ -1198,7 +1202,7 @@ export const DashboardWeatherScene: React.FC<DashboardWeatherSceneProps> = ({
       const isMobile = width < 768;
       const windFactor = Math.max(0.5, Math.min(2.2, (wind || 6) / 8));
 
-      const sidewalkY = height * 0.78;
+      const sidewalkY = isMobile ? height - 89 : height * 0.78;
       const roadY = sidewalkY + 7;
 
       ctx.save();
@@ -1425,7 +1429,7 @@ export const DashboardWeatherScene: React.FC<DashboardWeatherSceneProps> = ({
 
       // 8. HERO CENTERPIECE: 3D Extruded Optik I See You Flagship & Lunar Boutique (panoramic right-open framing!)
       const hqScale = isMobile ? 0.68 : 1.04;
-      const hqCenterX = (isMobile ? width * 0.56 : width * 0.69) - px * 26;
+      const hqCenterX = (isMobile ? width * 0.6 : width * 0.69) - px * 26;
       drawFlagshipHQ(ctx, hqCenterX, sidewalkY, hqScale, p, isCityLit, rain, elapsed);
 
       // 9. Swaying Boulevard Shade Trees
@@ -1557,16 +1561,22 @@ export const DashboardWeatherScene: React.FC<DashboardWeatherSceneProps> = ({
       }
 
       ctx.restore();
-      rafId = requestAnimationFrame(frame);
+      if(!reduced)rafId = requestAnimationFrame(frame);
     };
 
-    rafId = requestAnimationFrame(frame);
-    return () => {
+    const layout=new ResizeObserver(()=>{
       cancelAnimationFrame(rafId);
-      window.removeEventListener("resize", resize);
+      resize();
+      frame(performance.now());
+    });
+    if(canvas.parentElement)layout.observe(canvas.parentElement);
+    return () => {
+      layout.disconnect();
+      observer.disconnect();cancelAnimationFrame(rafId);
+
       window.removeEventListener("mousemove", handleMouseMove);
     };
-  }, []);
+  }, [phase, condition, isRaining]);
 
   return (
     <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
