@@ -4,7 +4,6 @@ import React, { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import {
   Calendar,
-  MapPin,
   Droplets,
   Wind,
   ChevronRight,
@@ -13,6 +12,8 @@ import {
   FileSpreadsheet,
   CloudRain,
   Sun,
+  Radio,
+  Compass,
 } from "lucide-react";
 import { DashboardWeatherScene, TimePhase } from "./DashboardWeatherScene";
 import { WeatherIcon3D, WeatherCondition } from "./WeatherIcon3D";
@@ -100,7 +101,8 @@ export const PerformanceHeader: React.FC<PerformanceHeaderProps> = ({
   branchKey = "all",
 }) => {
   const [dateInfo, setDateInfo] = useState(() => getWibDateInfo(new Date()));
-  const [preferredSource, setPreferredSource] = useState<"open-meteo" | "bmkg">("open-meteo");
+  // Default to official Indonesian BMKG weather API!
+  const [preferredSource, setPreferredSource] = useState<"bmkg" | "open-meteo">("bmkg");
   const [scenePreview, setScenePreview] = useState<"live" | "morning" | "day" | "evening" | "rain" | "night">("live");
   const [branchesWeather, setBranchesWeather] = useState<BranchWeatherEntry[]>([]);
   const [focusedBranchId, setFocusedBranchId] = useState<string | null>(null);
@@ -112,12 +114,11 @@ export const PerformanceHeader: React.FC<PerformanceHeaderProps> = ({
     return () => clearInterval(id);
   }, []);
 
-  // Reset manual card focus when global branch filter changes
   useEffect(() => {
     setFocusedBranchId(null);
   }, [branchKey]);
 
-  // Fetch live weather for ALL 5 branches (Purwokerto, Purbalingga, Cilacap, Wonosobo, Lunar Tegal)
+  // Fetch live BMKG + Open-Meteo weather for ALL 5 branches
   useEffect(() => {
     let active = true;
     fetch(`/api/weather?branch=${encodeURIComponent(branchKey)}&source=${preferredSource}`)
@@ -136,7 +137,7 @@ export const PerformanceHeader: React.FC<PerformanceHeaderProps> = ({
   }, [branchKey, preferredSource]);
 
   const handleToggleSource = useCallback(() => {
-    setPreferredSource((prev) => (prev === "open-meteo" ? "bmkg" : "open-meteo"));
+    setPreferredSource((prev) => (prev === "bmkg" ? "open-meteo" : "bmkg"));
   }, []);
 
   const handleCyclePreview = useCallback(() => {
@@ -151,10 +152,6 @@ export const PerformanceHeader: React.FC<PerformanceHeaderProps> = ({
     setScenePreview((prev) => order[(order.indexOf(prev) + 1) % order.length]);
   }, []);
 
-  // Pick the active featured branch for detailed display:
-  // 1) User clicked a specific branch pill in the 5-branch card
-  // 2) Global single-branch filter is active
-  // 3) Default ("all"): first item in prioritized list (RAINING branches are ALWAYS sorted first!)
   const featuredEntry: BranchWeatherEntry | null =
     (focusedBranchId && branchesWeather.find((b) => b.branchId === focusedBranchId)) ||
     (branchKey !== "all" && branchesWeather.find((b) => b.branchId === branchKey)) ||
@@ -172,7 +169,7 @@ export const PerformanceHeader: React.FC<PerformanceHeaderProps> = ({
 
   const isNight = effectivePhase === "night";
 
-  // Boss rule: when monitoring all 5 branches in Live mode, if ANY branch is raining -> hero switches to RAIN theme!
+  // Rain priority: if ANY of the 5 branches is raining (in All view), switch hero scene to Rain!
   const isRaining =
     scenePreview === "live"
       ? focusedBranchId || branchKey !== "all"
@@ -207,9 +204,9 @@ export const PerformanceHeader: React.FC<PerformanceHeaderProps> = ({
   return (
     <section
       data-tour="date-range"
-      className="relative rounded-[24px] border border-[#124734]/15 dark:border-white/10 shadow-[0_16px_42px_-14px_rgba(18,71,52,0.22)] mb-6 overflow-hidden min-h-[236px] md:min-h-[252px] flex"
+      className="relative rounded-[24px] border border-[#124734]/15 dark:border-white/10 shadow-[0_16px_42px_-14px_rgba(18,71,52,0.22)] mb-6 overflow-hidden min-h-[250px] md:min-h-[268px] flex"
     >
-      {/* Living 3D-shaded Optik I See You Flagship HQ, Traffic, Umbrellas & Weather Scene */}
+      {/* Full Panoramic Living 3D Cityscape (Unobstructed Right Side!) */}
       <DashboardWeatherScene
         phase={effectivePhase}
         condition={activeCondition}
@@ -217,192 +214,146 @@ export const PerformanceHeader: React.FC<PerformanceHeaderProps> = ({
         windKmh={featuredWeather?.windKmh ?? 6}
       />
 
-      {/* Content Grid: Left (Buttons + Date ABOVE Greeting) | Right (5-Branch Live Weather Monitor Card) */}
-      <div className="relative z-10 w-full p-4 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-        {/* LEFT COLUMN */}
-        <div className="flex flex-col items-start gap-3 min-w-0 max-w-xl">
-          {/* TOP BAR (ABOVE GREETING): Date + Buka Rekap Sheet + Output + Siklus */}
-          <div className="flex flex-wrap items-center gap-2">
-            <Link
-              href="/content?tab=meeting"
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold backdrop-blur-md border transition-colors ${
-                isNight
-                  ? "bg-white/15 text-emerald-50 border-white/20 hover:bg-white/20"
-                  : "bg-white/85 text-[#183C30] border-[#124734]/15 hover:bg-white"
-              }`}
-              title={cleanPeriod}
-            >
-              <Calendar className={`w-3.5 h-3.5 shrink-0 ${isNight ? "text-amber-200" : "text-[#124734]"}`} />
-              <span>{dateInfo.dateLabel}</span>
-              <ChevronRight className="w-3.5 h-3.5 opacity-60" />
-            </Link>
+      {/* Content Layout: Top Action Row -> Greeting -> Horizontal 5-Branch Weather Pills Below Greeting; Right Side Open! */}
+      <div className="relative z-10 w-full p-4 sm:p-6 flex flex-col justify-between gap-4">
+        {/* ROW 1 (ABOVE GREETING): Date + Action Buttons + Source Toggle */}
+        <div className="flex flex-wrap items-center gap-2 max-w-3xl">
+          <Link
+            href="/content?tab=meeting"
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold backdrop-blur-md border transition-colors ${
+              isNight
+                ? "bg-white/15 text-emerald-50 border-white/20 hover:bg-white/20"
+                : "bg-white/90 text-[#183C30] border-[#124734]/15 hover:bg-white"
+            }`}
+            title={cleanPeriod}
+          >
+            <Calendar className={`w-3.5 h-3.5 shrink-0 ${isNight ? "text-amber-200" : "text-[#124734]"}`} />
+            <span>{dateInfo.dateLabel}</span>
+            <ChevronRight className="w-3.5 h-3.5 opacity-60" />
+          </Link>
 
-            <Link
-              href="/spreadsheet"
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#124734] hover:bg-[#0D3527] text-white text-xs font-semibold shadow-sm transition-all active:scale-[0.98] whitespace-nowrap"
-            >
-              <FileSpreadsheet className="w-3.5 h-3.5 shrink-0" />
-              <span>Buka Rekap Sheet</span>
-            </Link>
+          <Link
+            href="/spreadsheet"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#124734] hover:bg-[#0D3527] text-white text-xs font-semibold shadow-sm transition-all active:scale-[0.98] whitespace-nowrap"
+          >
+            <FileSpreadsheet className="w-3.5 h-3.5 shrink-0" />
+            <span>Buka Rekap Sheet</span>
+          </Link>
 
-            <span
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-semibold whitespace-nowrap border backdrop-blur-md ${
-                publishTargetAchieved
-                  ? isNight
-                    ? "bg-emerald-950/65 text-emerald-100 border-emerald-400/30"
-                    : "bg-white/85 text-[#124734] border-[#124734]/15"
-                  : "bg-amber-50/90 text-amber-800 border-amber-300"
-              }`}
-            >
-              <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-              <span>
-                {totalPostsPublished}/{targetQuotaTotal} Post {publishTargetAchieved ? "Terpenuhi" : "Berjalan"}
-              </span>
-            </span>
-
-            {wowGrowthText && (
-              <span
-                className={`hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-semibold whitespace-nowrap border backdrop-blur-md ${
-                  isNight
-                    ? "bg-emerald-500/20 text-emerald-100 border-emerald-300/30"
-                    : "bg-white/80 text-[#184B39] border-[#124734]/15"
-                }`}
-              >
-                <TrendingUp className="w-3.5 h-3.5 shrink-0" />
-                <span>{cleanPeriod}</span>
-              </span>
-            )}
-          </div>
-
-          {/* MAIN GREETING (BELOW BUTTONS & DATE) */}
-          <div className="pt-1">
-            <h1
-              className={`text-2xl sm:text-[36px] font-bold tracking-[-0.025em] leading-[1.12] ${
-                isNight ? "text-white drop-shadow-sm" : "text-[#143B2E]"
-              }`}
-            >
-              {branchTitle
-                ? `${dateInfo.greeting}, ${branchTitle.replace("Optik I See You ", "")}`
-                : `${dateInfo.greeting}, Tim IMI`}
-            </h1>
-          </div>
-
-          {/* OPERATIONAL WEATHER IMPACT ALERT (Explains store walk-in traffic at a glance) */}
-          <div
-            className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-medium backdrop-blur-md border ${
-              hasAnyRain
+          <span
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-semibold whitespace-nowrap border backdrop-blur-md ${
+              publishTargetAchieved
                 ? isNight
-                  ? "bg-sky-950/65 text-sky-100 border-sky-400/30"
-                  : "bg-sky-50/90 text-sky-950 border-sky-200"
-                : isNight
-                ? "bg-emerald-950/55 text-emerald-100 border-emerald-400/25"
-                : "bg-white/80 text-[#244A3D] border-[#124734]/15"
+                  ? "bg-emerald-950/65 text-emerald-100 border-emerald-400/30"
+                  : "bg-white/90 text-[#124734] border-[#124734]/15"
+                : "bg-amber-50/90 text-amber-800 border-amber-300"
             }`}
           >
-            {hasAnyRain ? (
-              <>
-                <CloudRain className="w-3.5 h-3.5 text-sky-600 dark:text-sky-300 shrink-0" />
-                <span>
-                  <strong>Hujan di {rainingCities.length}/5 cabang</strong> ({rainingCities.join(", ")}) · Pantau potensi traffic walk-in melambat
-                </span>
-              </>
-            ) : (
-              <>
-                <Sun className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-                <span>Cuaca 5 cabang (termasuk Lunar Tegal) terpantau kondusif untuk traffic toko</span>
-              </>
-            )}
-          </div>
-        </div>
+            <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+            <span>
+              {totalPostsPublished}/{targetQuotaTotal} Post {publishTargetAchieved ? "Terpenuhi" : "Berjalan"}
+            </span>
+          </span>
 
-        {/* RIGHT PANEL: 5-BRANCH LIVE WEATHER MONITOR CARD (Rain Prioritized First) */}
-        <div
-          className={`w-full lg:w-[324px] shrink-0 rounded-[22px] p-4 backdrop-blur-xl border shadow-[0_14px_36px_-10px_rgba(18,45,40,0.26)] transition-colors ${
-            isNight
-              ? "bg-[#10242A]/85 border-white/20 text-emerald-50"
-              : "bg-[#FBF9F4]/95 border-white text-[#183C30]"
-          }`}
-        >
-          {/* Card Header: Featured Branch + Rain Count Badge */}
-          <div className="flex items-center justify-between gap-2 mb-2">
+          {wowGrowthText && (
             <span
-              className={`inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${
-                hasAnyRain
-                  ? isNight
-                    ? "bg-sky-500/25 text-sky-200"
-                    : "bg-sky-100 text-sky-800"
-                  : isNight
-                  ? "bg-emerald-500/20 text-emerald-200"
-                  : "bg-emerald-100 text-emerald-800"
+              className={`hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-semibold whitespace-nowrap border backdrop-blur-md ${
+                isNight
+                  ? "bg-emerald-500/20 text-emerald-100 border-emerald-300/30"
+                  : "bg-white/85 text-[#184B39] border-[#124734]/15"
               }`}
             >
-              <span
-                className={`w-1.5 h-1.5 rounded-full ${
-                  hasAnyRain ? "bg-sky-500 animate-pulse" : "bg-emerald-500"
-                }`}
-              />
-              {hasAnyRain ? `${rainingCities.length}/5 Cabang Hujan` : "5 Cabang Cerah/Aman"}
+              <TrendingUp className="w-3.5 h-3.5 shrink-0" />
+              <span>{cleanPeriod}</span>
+            </span>
+          )}
+
+          <Link
+            href="/roadmap-preview"
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-semibold whitespace-nowrap border backdrop-blur-md transition-colors ${
+              isNight
+                ? "bg-amber-500/20 text-amber-200 border-amber-400/30 hover:bg-amber-500/30"
+                : "bg-amber-50/95 text-amber-900 border-amber-300/80 hover:bg-amber-100"
+            }`}
+            title="Coba pratinjau interaktif 10 rekomendasi update UI & fitur IMI"
+          >
+            <Compass className="w-3.5 h-3.5 shrink-0" />
+            <span>Lab 10 Fitur Baru</span>
+          </Link>
+        </div>
+
+        {/* ROW 2: GREETING + OPERATIONAL TRAFFIC/WEATHER SUMMARY */}
+        <div className="max-w-xl space-y-1.5">
+          <h1
+            className={`text-2xl sm:text-[36px] font-bold tracking-[-0.025em] leading-[1.12] ${
+              isNight ? "text-white drop-shadow-sm" : "text-[#143B2E]"
+            }`}
+          >
+            {branchTitle
+              ? `${dateInfo.greeting}, ${branchTitle.replace("Optik I See You ", "")}`
+              : `${dateInfo.greeting}, Tim IMI`}
+          </h1>
+
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <span
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg font-medium backdrop-blur-md border ${
+                hasAnyRain
+                  ? isNight
+                    ? "bg-sky-950/70 text-sky-100 border-sky-400/30"
+                    : "bg-sky-50/90 text-sky-950 border-sky-200"
+                  : isNight
+                  ? "bg-emerald-950/60 text-emerald-100 border-emerald-400/25"
+                  : "bg-white/85 text-[#244A3D] border-[#124734]/15"
+              }`}
+            >
+              {hasAnyRain ? (
+                <>
+                  <CloudRain className="w-3.5 h-3.5 text-sky-600 dark:text-sky-300 shrink-0" />
+                  <span>
+                    <strong>Hujan di {rainingCities.length}/5 cabang</strong> ({rainingCities.join(", ")}) · Potensi traffic walk-in melambat
+                  </span>
+                </>
+              ) : (
+                <>
+                  <Sun className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                  <span>Cuaca 5 cabang kondusif untuk traffic toko</span>
+                </>
+              )}
             </span>
 
-            <div className="flex items-center gap-1 text-xs font-semibold">
-              <MapPin className={`w-3.5 h-3.5 shrink-0 ${isNight ? "text-emerald-300" : "text-[#3B5A50]"}`} />
-              <span>{featuredEntry?.label || "Purwokerto"}</span>
-            </div>
-          </div>
+            {/* Live Source & Mood Preview Controls */}
+            <button
+              type="button"
+              onClick={handleToggleSource}
+              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold backdrop-blur-md border transition-colors cursor-pointer ${
+                isNight
+                  ? "bg-white/15 text-emerald-100 border-white/20 hover:bg-white/25"
+                  : "bg-white/85 text-[#183C30] border-[#124734]/15 hover:bg-white"
+              }`}
+              title="Klik untuk ganti sumber cuaca live antara BMKG (Resmi RI) dan Open-Meteo"
+            >
+              <Radio className="w-3 h-3 text-emerald-600 dark:text-emerald-300" />
+              <span>{featuredWeather?.sourceLabel || "BMKG"} · {dateInfo.timeLabel} WIB</span>
+            </button>
 
-          {/* Featured Branch Primary Reading (Click 3D Icon to preview themes) */}
-          <div className="flex items-center justify-between gap-3 pb-2.5">
             <button
               type="button"
               onClick={handleCyclePreview}
-              className="rounded-xl p-0.5 hover:scale-105 active:scale-95 transition-transform cursor-pointer focus:outline-none"
-              title="Klik ikon cuaca 3D untuk pratinjau suasana (Live / Pagi / Siang / Sore / Hujan / Malam)"
-              aria-label="Pratinjau suasana cuaca"
+              className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold backdrop-blur-md border transition-colors cursor-pointer ${
+                isNight
+                  ? "bg-white/10 text-emerald-100 border-white/15 hover:bg-white/20"
+                  : "bg-white/75 text-[#2D4A3F] border-[#124734]/15 hover:bg-white"
+              }`}
+              title="Pratinjau suasana animasi (Live / Pagi / Siang / Sore / Hujan / Malam)"
             >
-              <WeatherIcon3D condition={activeCondition} isNight={isNight} size={56} />
+              <span>Mode: {previewTag[scenePreview]}</span>
             </button>
-
-            <div className="flex-1 min-w-0">
-              <div className="flex items-baseline gap-2">
-                <span className="text-[26px] font-bold leading-none tracking-tight tabular-nums">
-                  {featuredWeather ? `${featuredWeather.tempC.toFixed(1)}°C` : "--°C"}
-                </span>
-                <span
-                  className={`text-[11px] font-semibold truncate ${
-                    featuredWeather?.isRaining
-                      ? isNight
-                        ? "text-sky-300"
-                        : "text-sky-700"
-                      : isNight
-                      ? "text-emerald-100/80"
-                      : "text-[#4D635B]"
-                  }`}
-                >
-                  {scenePreview === "live"
-                    ? featuredWeather?.description || "Memuat..."
-                    : `Pratinjau · ${previewTag[scenePreview]}`}
-                </span>
-              </div>
-
-              {/* Compact Humidity & Wind Row */}
-              <div className="flex items-center gap-3 mt-1.5 text-[11px]">
-                <span className="inline-flex items-center gap-1 tabular-nums">
-                  <Droplets className={`w-3.5 h-3.5 ${isNight ? "text-sky-300" : "text-sky-600"}`} />
-                  <span className="font-semibold">{featuredWeather ? `${featuredWeather.humidity}%` : "--"}</span>
-                </span>
-                <span className="inline-flex items-center gap-1 tabular-nums">
-                  <Wind className={`w-3.5 h-3.5 ${isNight ? "text-emerald-200" : "text-[#2D4A3F]"}`} />
-                  <span className="font-semibold">{featuredWeather ? `${featuredWeather.windKmh.toFixed(1)} km/j` : "--"}</span>
-                </span>
-              </div>
-            </div>
           </div>
+        </div>
 
-          {/* Hairline divider */}
-          <div className={`h-px w-full mb-2.5 ${isNight ? "bg-white/15" : "bg-[#124734]/10"}`} />
-
-          {/* 5-BRANCH LIVE WEATHER LIST (Sorted: Raining branches ALWAYS at top!) */}
-          <div className="grid grid-cols-1 gap-1 mb-2.5">
+        {/* ROW 3 (BELOW GREETING): 5-BRANCH HORIZONTAL LIVE WEATHER PILLS (Rain First, Left-to-Right!) */}
+        <div className="w-full overflow-x-auto pb-0.5 -mx-0.5 px-0.5">
+          <div className="flex items-stretch gap-2 min-w-max">
             {branchesWeather.length > 0 ? (
               branchesWeather.map((b) => {
                 const isSelected = featuredEntry?.branchId === b.branchId;
@@ -411,72 +362,74 @@ export const PerformanceHeader: React.FC<PerformanceHeaderProps> = ({
                   <button
                     key={b.branchId}
                     type="button"
-                    onClick={() => setFocusedBranchId(b.branchId)}
-                    className={`w-full flex items-center justify-between gap-2 px-2.5 py-1 rounded-xl text-[11px] transition-all cursor-pointer text-left border ${
+                    onClick={() =>
+                      setFocusedBranchId((prev) => (prev === b.branchId ? null : b.branchId))
+                    }
+                    className={`group flex items-center gap-2.5 px-3 py-2 rounded-2xl backdrop-blur-xl border text-left transition-all cursor-pointer shadow-xs ${
                       isSelected
                         ? rainRow
                           ? isNight
-                            ? "bg-sky-500/25 border-sky-400/40 text-white"
-                            : "bg-sky-50 border-sky-300 text-sky-950"
+                            ? "bg-sky-900/80 border-sky-300/60 text-white shadow-md"
+                            : "bg-[#FBF9F4]/95 border-sky-400 text-sky-950 ring-2 ring-sky-300/50 shadow-md"
                           : isNight
-                          ? "bg-emerald-500/20 border-emerald-400/40 text-white"
-                          : "bg-emerald-50/90 border-emerald-300 text-[#124734]"
+                          ? "bg-[#10242A]/90 border-emerald-400/60 text-white shadow-md"
+                          : "bg-[#FBF9F4]/95 border-[#124734]/40 text-[#143B2E] ring-2 ring-[#124734]/15 shadow-md"
                         : rainRow
                         ? isNight
-                          ? "bg-sky-950/40 border-sky-500/20 text-sky-100 hover:bg-sky-900/40"
-                          : "bg-sky-50/50 border-sky-200/70 text-[#183C30] hover:bg-sky-50"
+                          ? "bg-sky-950/75 border-sky-400/35 text-sky-50 hover:bg-sky-900/80"
+                          : "bg-[#FBF9F4]/90 border-sky-300/80 text-[#183C30] hover:bg-white"
                         : isNight
-                        ? "bg-white/5 border-transparent text-emerald-100/80 hover:bg-white/10"
-                        : "bg-white/60 border-transparent text-[#2D3A34] hover:bg-white"
+                        ? "bg-[#10242A]/75 border-white/15 text-emerald-50 hover:bg-[#10242A]/90"
+                        : "bg-[#FBF9F4]/90 border-white/90 text-[#183C30] hover:bg-white"
                     }`}
+                    title={`${b.label} (${b.primary.sourceLabel}) · Kelembapan ${b.primary.humidity}% · Angin ${b.primary.windKmh} km/j · Klik untuk fokus animasi`}
                   >
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      <WeatherIcon3D condition={b.primary.condition} isNight={isNight} size={20} />
-                      <span className="font-bold truncate">{b.label}</span>
-                    </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      <span
-                        className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-md ${
-                          rainRow
-                            ? isNight
-                              ? "bg-sky-500/30 text-sky-200"
-                              : "bg-sky-100 text-sky-800"
-                            : isNight
-                            ? "text-emerald-100/70"
-                            : "text-[#5C6B64]"
-                        }`}
-                      >
-                        {b.primary.description}
-                      </span>
-                      <span className="font-bold tabular-nums w-10 text-right">
-                        {b.primary.tempC.toFixed(0)}°C
-                      </span>
+                    <WeatherIcon3D condition={b.primary.condition} isNight={isNight} size={32} />
+                    <div className="leading-tight">
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-xs font-bold whitespace-nowrap">{b.label}</span>
+                        <span className="text-xs font-extrabold tabular-nums">
+                          {b.primary.tempC.toFixed(0)}°C
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2 mt-0.5 text-[10px]">
+                        <span
+                          className={`font-semibold whitespace-nowrap ${
+                            rainRow
+                              ? isNight
+                                ? "text-sky-300"
+                                : "text-sky-700"
+                              : isNight
+                              ? "text-emerald-200/80"
+                              : "text-[#4D635B]"
+                          }`}
+                        >
+                          {b.primary.description}
+                        </span>
+                        <span className="opacity-70 inline-flex items-center gap-0.5 tabular-nums">
+                          <Droplets className="w-2.5 h-2.5" />
+                          {b.primary.humidity}%
+                        </span>
+                        <span className="opacity-70 hidden xl:inline-flex items-center gap-0.5 tabular-nums">
+                          <Wind className="w-2.5 h-2.5" />
+                          {b.primary.windKmh.toFixed(0)}
+                        </span>
+                      </div>
                     </div>
                   </button>
                 );
               })
             ) : (
-              <div className="text-[11px] opacity-65 py-2 text-center">
-                Memuat cuaca 5 cabang (termasuk Lunar Tegal)...
+              <div
+                className={`px-3.5 py-2 rounded-2xl backdrop-blur-md border text-xs font-medium ${
+                  isNight
+                    ? "bg-[#10242A]/80 border-white/15 text-emerald-100"
+                    : "bg-[#FBF9F4]/90 border-white text-[#2D4A3F]"
+                }`}
+              >
+                Memuat data cuaca resmi BMKG untuk 5 cabang (termasuk Lunar Tegal)...
               </div>
             )}
-          </div>
-
-          {/* Footer: Clickable Source Switcher (Open-Meteo <-> BMKG) + Live WIB Clock */}
-          <div className="flex items-center justify-between text-[10px]">
-            <button
-              type="button"
-              onClick={handleToggleSource}
-              className={`font-semibold transition-colors cursor-pointer hover:underline underline-offset-2 ${
-                isNight ? "text-emerald-100/75 hover:text-white" : "text-[#5C6B64] hover:text-[#124734]"
-              }`}
-              title="Klik untuk ganti sumber data cuaca (Open-Meteo / BMKG)"
-            >
-              {featuredWeather ? featuredWeather.sourceLabel : "Open-Meteo"} · {featuredWeather?.observedAt || dateInfo.timeLabel}
-            </button>
-            <span className={`tabular-nums opacity-70 ${isNight ? "text-emerald-100" : "text-[#5C6B64]"}`}>
-              {dateInfo.timeLabel} WIB
-            </span>
           </div>
         </div>
       </div>

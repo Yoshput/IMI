@@ -306,7 +306,7 @@ function makeFallbackReading(loc: BranchLocation, hour: number): WeatherReading 
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const branch = searchParams.get("branch") || "all";
-  const preferred = (searchParams.get("source") || "open-meteo") as "open-meteo" | "bmkg";
+  const preferred = (searchParams.get("source") || "bmkg") as "open-meteo" | "bmkg";
   const hour = getWibHour();
 
   // Fetch Open-Meteo for all 5 branches in ONE batch request + BMKG in parallel!

@@ -1419,17 +1419,17 @@ export const DashboardWeatherScene: React.FC<DashboardWeatherSceneProps> = ({
       }
 
       if (!rain) {
-        droneX = 0.56 + Math.sin(elapsed * 0.35) * 0.08;
+        droneX = 0.72 + Math.sin(elapsed * 0.35) * 0.08;
         drawCameraDrone(ctx, droneX * width - px * 24, height * 0.24, elapsed, isCityLit, isMobile ? 0.72 : 0.94);
       }
 
-      // 8. HERO CENTERPIECE: 3D Extruded Optik I See You Flagship & Lunar Boutique
-      const hqScale = isMobile ? 0.66 : 0.96;
-      const hqCenterX = (isMobile ? width * 0.52 : width * 0.54) - px * 26;
+      // 8. HERO CENTERPIECE: 3D Extruded Optik I See You Flagship & Lunar Boutique (panoramic right-open framing!)
+      const hqScale = isMobile ? 0.68 : 1.04;
+      const hqCenterX = (isMobile ? width * 0.56 : width * 0.69) - px * 26;
       drawFlagshipHQ(ctx, hqCenterX, sidewalkY, hqScale, p, isCityLit, rain, elapsed);
 
       // 9. Swaying Boulevard Shade Trees
-      const treePositions = [0.33, 0.40, 0.675, 0.725];
+      const treePositions = [0.46, 0.535, 0.835, 0.895];
       for (let i = 0; i < treePositions.length; i++) {
         const tx = width * treePositions[i] - px * 28;
         const sway = Math.sin(elapsed * 1.8 * windFactor + i * 1.4) * 2.8 * windFactor;
@@ -1483,8 +1483,8 @@ export const DashboardWeatherScene: React.FC<DashboardWeatherSceneProps> = ({
       }
 
       // 13. Cycling Boulevard Traffic Light + Warm Street Lamps
-      drawTrafficLight(ctx, width * 0.365 - px * 30, sidewalkY + 2, elapsed, rain, isMobile ? 0.78 : 0.96);
-      const lampPositions = [0.48, 0.62, 0.75];
+      drawTrafficLight(ctx, width * 0.50 - px * 30, sidewalkY + 2, elapsed, rain, isMobile ? 0.78 : 0.96);
+      const lampPositions = [0.60, 0.77, 0.92];
       for (const lx of lampPositions) {
         drawStreetLamp(ctx, width * lx - px * 30, sidewalkY + 2, isCityLit, rain, isMobile ? 0.76 : 0.94);
       }
