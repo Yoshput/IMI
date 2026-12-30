@@ -109,6 +109,13 @@ export interface WeatherReading {
   observedAt: string;
 }
 
+export interface DailyRainPoint {
+  date: string;
+  precipitationMm: number;
+  weatherCode: number;
+  isRainDay: boolean;
+}
+
 export interface BranchWeatherEntry {
   branchId: string;
   code: string;
@@ -117,6 +124,7 @@ export interface BranchWeatherEntry {
   kelurahan: string;
   streetRef: string;
   primary: WeatherReading;
+  dailyHistory: DailyRainPoint[];
   sources: {
     bmkgNowcast: WeatherReading | null;
     bmkg: WeatherReading | null;
@@ -202,59 +210,81 @@ async function fetchWithTimeout(url: string, timeoutMs = 4500): Promise<Response
   }
 }
 
-async function fetchAllOpenMeteo(hour: number): Promise<Map<string, WeatherReading>> {
+async function fetchAllOpenMeteo(
+  hour: number
+): Promise<{
+  current: Map<string, WeatherReading>;
+  daily: Map<string, DailyRainPoint[]>;
+}> {
   const map = new Map<string, WeatherReading>();
+  const dailyMap = new Map<string, DailyRainPoint[]>();
   try {
     const lats = ALL_BRANCH_LOCATIONS.map((b) => b.lat).join(",");
     const lons = ALL_BRANCH_LOCATIONS.map((b) => b.lon).join(",");
-    const url = `https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lons}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code,precipitation,rain&timezone=Asia%2FJakarta`;
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lons}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code,precipitation,rain&daily=precipitation_sum,weather_code&past_days=6&forecast_days=1&timezone=Asia%2FJakarta`;
     const res = await fetchWithTimeout(url, 5000);
-    if (!res.ok) return map;
+    if (!res.ok) return { current: map, daily: dailyMap };
     const raw = await res.json();
     const list: any[] = Array.isArray(raw) ? raw : [raw];
 
     ALL_BRANCH_LOCATIONS.forEach((loc, idx) => {
       const cur = list[idx]?.current;
-      if (!cur) return;
-      const code = Number(cur.weather_code ?? 0);
-      const precipMm = Math.round(Number(cur.precipitation ?? cur.rain ?? 0) * 100) / 100;
-      const tempC = Math.round(Number(cur.temperature_2m ?? 28) * 10) / 10;
-      const humidity = Math.round(Number(cur.relative_humidity_2m ?? 75));
-      const windKmh = Math.round(Number(cur.wind_speed_10m ?? 0) * 10) / 10;
-      const condition = mapCodeToCondition(code, precipMm);
-      const isRaining = condition === "drizzle" || condition === "rain" || condition === "thunder";
-      const timePart =
-        typeof cur.time === "string" && cur.time.includes("T")
-          ? cur.time.split("T")[1].slice(0, 5).replace(":", ".")
-          : getWibTimeLabel();
+      if (cur) {
+        const code = Number(cur.weather_code ?? 0);
+        const precipMm = Math.round(Number(cur.precipitation ?? cur.rain ?? 0) * 100) / 100;
+        const tempC = Math.round(Number(cur.temperature_2m ?? 28) * 10) / 10;
+        const humidity = Math.round(Number(cur.relative_humidity_2m ?? 75));
+        const windKmh = Math.round(Number(cur.wind_speed_10m ?? 0) * 10) / 10;
+        const condition = mapCodeToCondition(code, precipMm);
+        const isRaining = condition === "drizzle" || condition === "rain" || condition === "thunder";
+        const timePart =
+          typeof cur.time === "string" && cur.time.includes("T")
+            ? cur.time.split("T")[1].slice(0, 5).replace(":", ".")
+            : getWibTimeLabel();
 
-      map.set(loc.branchId, {
-        branchId: loc.branchId,
-        code: loc.code,
-        branchLabel: loc.label,
-        source: "open-meteo",
-        sourceLabel: "Open-Meteo",
-        city: loc.city,
-        kelurahan: loc.kelurahan,
-        streetRef: loc.streetRef,
-        tempC,
-        humidity,
-        windKmh,
-        precipitationMm: precipMm,
-        codeWmo: code,
-        description: describeCondition(condition, code, hour),
-        condition,
-        isRaining,
-        isCloudy: condition !== "clear",
-        isThunder: condition === "thunder",
-        severity: getSeverity(condition, code),
-        observedAt: timePart,
-      });
+        map.set(loc.branchId, {
+          branchId: loc.branchId,
+          code: loc.code,
+          branchLabel: loc.label,
+          source: "open-meteo",
+          sourceLabel: "Open-Meteo",
+          city: loc.city,
+          kelurahan: loc.kelurahan,
+          streetRef: loc.streetRef,
+          tempC,
+          humidity,
+          windKmh,
+          precipitationMm: precipMm,
+          codeWmo: code,
+          description: describeCondition(condition, code, hour),
+          condition,
+          isRaining,
+          isCloudy: condition !== "clear",
+          isThunder: condition === "thunder",
+          severity: getSeverity(condition, code),
+          observedAt: timePart,
+        });
+      }
+
+      const d = list[idx]?.daily;
+      if (d && Array.isArray(d.time)) {
+        const points: DailyRainPoint[] = d.time.map((dt: string, i: number) => {
+          const pSum = Math.round(Number(d.precipitation_sum?.[i] ?? 0) * 10) / 10;
+          const wc = Number(d.weather_code?.[i] ?? 0);
+          return {
+            date: String(dt),
+            precipitationMm: pSum,
+            weatherCode: wc,
+            isRainDay: pSum >= 1 || wc >= 51,
+          };
+        });
+        dailyMap.set(loc.branchId, points);
+      }
     });
   } catch {
     // Fallback handled gracefully
   }
-  return map;
+  return { current: map, daily: dailyMap };
 }
 
 async function fetchBmkgForLocation(loc: BranchLocation, hour: number): Promise<WeatherReading | null> {
@@ -404,13 +434,14 @@ export async function GET(req: NextRequest) {
   const preferred = (searchParams.get("source") || "bmkg-nowcast") as "bmkg-nowcast" | "bmkg" | "open-meteo";
   const hour = getWibHour();
 
-  const [openMeteoMap, bmkgSettled] = await Promise.all([
+  const [openMeteoResult, bmkgSettled] = await Promise.all([
     fetchAllOpenMeteo(hour),
     Promise.allSettled(ALL_BRANCH_LOCATIONS.map((loc) => fetchBmkgForLocation(loc, hour))),
   ]);
 
   const branches: BranchWeatherEntry[] = ALL_BRANCH_LOCATIONS.map((loc, idx) => {
-    const om = openMeteoMap.get(loc.branchId) || null;
+    const om = openMeteoResult.current.get(loc.branchId) || null;
+    const dailyHistory = openMeteoResult.daily.get(loc.branchId) || [];
     const bm = bmkgSettled[idx].status === "fulfilled" ? bmkgSettled[idx].value : null;
     const fused = buildFusionReading(loc, bm, om, hour);
 
@@ -429,6 +460,7 @@ export async function GET(req: NextRequest) {
       kelurahan: loc.kelurahan,
       streetRef: loc.streetRef,
       primary: chosen,
+      dailyHistory,
       sources: {
         bmkgNowcast: fused,
         bmkg: bm,

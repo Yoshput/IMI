@@ -1,21 +1,81 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect, useCallback } from "react";
+import dynamic from "next/dynamic";
 import { PerformanceHeader } from "./PerformanceHeader";
 import { KpiMetricGroup } from "./KpiMetricGroup";
-import { PriorityAttention } from "./PriorityAttention";
-import { BranchLocationsShowcase } from "./BranchLocationsShowcase";
-import { BranchResumeCard } from "./BranchResumeCard";
-import { AntrianTrackingCard } from "./AntrianTrackingCard";
-import { WebPhotoboothAndQueueResume } from "./WebPhotoboothAndQueueResume";
-import { GscClickReport } from "@/features/analytics/components/GscClickReport";
-import { ACTUAL_HEADLINE_METRICS, ACTUAL_PRIORITY_ISSUES } from "@/lib/actual-marketing-data";
-import realSheetsData from "@/lib/real-sheets-data.json";
+import { RoleWorkspaceBar, WorkspaceRoleKey, AuditLogEntry } from "./RoleWorkspaceBar";
+import { SmartAnomalyAlerts } from "./SmartAnomalyAlerts";
 import { StateRenderer } from "@/components/shared/StateRenderer";
 import { PicSubmissionBanner } from "@/features/sheets/components/PicSubmissionBanner";
 import { DevStateSwitcher } from "@/components/shared/DevStateSwitcher";
 import { useBranch } from "@/context/BranchContext";
-import { ACTIVE_MEETING_CYCLE } from "@/lib/cadence-config";
+import {
+  computeCycleByNumber,
+  getSelectableCycles,
+} from "@/lib/cadence-config";
+import type { DashboardServerSnapshot } from "@/lib/dashboard-snapshot";
+import type { BranchWeatherEntry } from "@/app/api/weather/route";
+
+// #9 Bundle Lazy-Load Optimization for heavy interactive & below-the-fold widgets
+const WidgetSkeleton = ({ height = "h-64" }: { height?: string }) => (
+  <div className={`${height} w-full rounded-2xl skeleton border border-border/60 mb-6`} />
+);
+
+const BranchMap3D = dynamic(() => import("./BranchMap3D").then((m) => m.BranchMap3D), {
+  ssr: false,
+  loading: () => <WidgetSkeleton height="h-[420px]" />,
+});
+
+const WeatherTrafficCorrelation = dynamic(
+  () => import("./WeatherTrafficCorrelation").then((m) => m.WeatherTrafficCorrelation),
+  { ssr: false, loading: () => <WidgetSkeleton height="h-72" /> }
+);
+
+const ContentPillarLeaderboard = dynamic(
+  () => import("./ContentPillarLeaderboard").then((m) => m.ContentPillarLeaderboard),
+  { ssr: false, loading: () => <WidgetSkeleton height="h-72" /> }
+);
+
+const WebPhotoboothAndQueueResume = dynamic(
+  () => import("./WebPhotoboothAndQueueResume").then((m) => m.WebPhotoboothAndQueueResume),
+  { ssr: false, loading: () => <WidgetSkeleton height="h-56" /> }
+);
+
+const BranchResumeCard = dynamic(
+  () => import("./BranchResumeCard").then((m) => m.BranchResumeCard),
+  { ssr: false, loading: () => <WidgetSkeleton height="h-56" /> }
+);
+
+const AntrianTrackingCard = dynamic(
+  () => import("./AntrianTrackingCard").then((m) => m.AntrianTrackingCard),
+  { ssr: false, loading: () => <WidgetSkeleton height="h-56" /> }
+);
+
+const GscClickReport = dynamic(
+  () => import("@/features/analytics/components/GscClickReport").then((m) => m.GscClickReport),
+  { ssr: false, loading: () => <WidgetSkeleton height="h-56" /> }
+);
+
+const BranchLocationsShowcase = dynamic(
+  () => import("./BranchLocationsShowcase").then((m) => m.BranchLocationsShowcase),
+  { ssr: false, loading: () => <WidgetSkeleton height="h-64" /> }
+);
+
+const PriorityAttention = dynamic(
+  () => import("./PriorityAttention").then((m) => m.PriorityAttention),
+  { ssr: false, loading: () => <WidgetSkeleton height="h-44" /> }
+);
+
+const MeetingDeckModal = dynamic(
+  () => import("./ExecutiveSummaryModal").then((m) => m.MeetingDeckModal),
+  { ssr: false }
+);
+
+const ExecutiveSummaryModal = dynamic(
+  () => import("./ExecutiveSummaryModal").then((m) => m.ExecutiveSummaryModal),
+  { ssr: false }
+);
 
 interface BranchSpec {
   key: "PWT" | "PBG" | "CLP" | "WNS" | "TGL";
@@ -74,78 +134,205 @@ function calcDelta(current: number, previous: number): number {
   return Math.round(((current - previous) / previous) * 1000) / 10;
 }
 
-function aggregateReelsForPeriod(reels: any[], sheetKey: string, start: string, end: string) {
-  let count = 0;
-  let views = 0;
-  let likes = 0;
-  let evaluated = 0;
-  for (const r of reels || []) {
-    if (r?.sheetKey !== sheetKey) continue;
-    const ud = String(r.uploadDate || r.date || "").slice(0, 10);
-    if (ud >= start && ud <= end) {
-      count += 1;
-      views += Number(r.viewers) || 0;
-      likes += Number(r.likes) || 0;
-      if (r.isEvaluated) evaluated += 1;
-    }
-  }
-  return { count, views, likes, evaluated };
+function mapSavedRole(raw: string | null): WorkspaceRoleKey {
+  const s = (raw || "").toLowerCase();
+  if (s.includes("pic")) return "pic";
+  if (s.includes("kreator") || s.includes("konten")) return "kreator";
+  if (s.includes("auditor") || s.includes("keuangan")) return "auditor";
+  return "direksi";
 }
 
-export const DashboardView: React.FC = () => {
+interface DashboardViewProps {
+  snapshot: DashboardServerSnapshot;
+}
+
+export const DashboardView: React.FC<DashboardViewProps> = ({ snapshot }) => {
   const [viewState, setViewState] = useState<"success" | "loading" | "empty" | "error">("success");
   const { selectedBranchId } = useBranch();
 
-  const branchDashboardData = useMemo(() => {
-    const execRecap = (realSheetsData as any)?.executiveRecap || {};
-    const c17 = execRecap?.periods?.cycle17 || {};
-    const c16 = execRecap?.periods?.cycle16 || {};
-    const spFollowers = execRecap?.spreadsheetFollowersByBranch || {};
-    const picTracker: any[] = (realSheetsData as any)?.picTracker || [];
+  // Shared live 5-branch weather state populated once by PerformanceHeader (zero duplicate fetches!)
+  const [weatherBranches, setWeatherBranches] = useState<BranchWeatherEntry[]>([]);
 
+  // #5 Auto-Cycle Calendar state
+  const selectableCycles = useMemo(() => getSelectableCycles(14), []);
+  const [selectedCycleNumber, setSelectedCycleNumber] = useState<number>(17);
+
+  // #4 Fullscreen Meeting Deck & #7 WA Direksi Summary modals
+  const [meetingDeckOpen, setMeetingDeckOpen] = useState(false);
+  const [summaryOpen, setSummaryOpen] = useState(false);
+
+  // #10 Role-Based View & Local Audit Trail
+  const [activeRole, setActiveRole] = useState<WorkspaceRoleKey>("direksi");
+  const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>([]);
+
+  const logAction = useCallback(
+    (action: string, detail: string) => {
+      const now = new Date();
+      const time = now.toLocaleTimeString("id-ID", {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+      });
+      const entry: AuditLogEntry = {
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        time,
+        role: activeRole,
+        action,
+        detail,
+      };
+      setAuditLogs((prev) => {
+        const next = [entry, ...prev].slice(0, 30);
+        try {
+          localStorage.setItem("isy_audit_log", JSON.stringify(next));
+        } catch {}
+        return next;
+      });
+    },
+    [activeRole]
+  );
+
+  // Hydrate saved role & audit log from localStorage
+  useEffect(() => {
+    try {
+      const savedRole = localStorage.getItem("isy_workspace_role");
+      if (savedRole) setActiveRole(mapSavedRole(savedRole));
+      const savedLogs = localStorage.getItem("isy_audit_log");
+      if (savedLogs) {
+        const parsed = JSON.parse(savedLogs);
+        if (Array.isArray(parsed)) setAuditLogs(parsed.slice(0, 30));
+      }
+    } catch {}
+  }, []);
+
+  const handleWeatherLoaded = useCallback((branches: BranchWeatherEntry[]) => {
+    setWeatherBranches(branches);
+  }, []);
+
+  const activeCycle = useMemo(
+    () => computeCycleByNumber(selectedCycleNumber),
+    [selectedCycleNumber]
+  );
+  const activeSnap =
+    snapshot.cycles[selectedCycleNumber] || snapshot.cycles[17];
+  const prevSnap =
+    snapshot.cycles[selectedCycleNumber - 1] || snapshot.cycles[16];
+
+  const branchDashboardData = useMemo(() => {
     const spec = BRANCH_SPECS[selectedBranchId];
 
+    // If viewing ALL branches on the latest snapshot cycle (17)
     if (!spec) {
-      const reelsMetric = ACTUAL_HEADLINE_METRICS.find((m) => m.key === "weekly_reach");
-      const published = reelsMetric?.value ?? 17;
+      if (selectedCycleNumber === 17 || !snapshot.cycles[selectedCycleNumber]) {
+        const reelsMetric = snapshot.headlineMetrics.find((m) => m.key === "weekly_reach");
+        const published = reelsMetric?.value ?? activeSnap?.totalReels ?? 17;
+        const quota = 14;
+        const pct = ((published / quota) * 100).toFixed(1);
+        return {
+          branchTitle: undefined,
+          contextSubtitle:
+            "Optik I See You (PWT · PBG · CLP · WNS) · Lunar Eyewear Tegal · Konsolidasi Intelligence Mingguan",
+          totalPublished: published,
+          targetQuota: quota,
+          achieved: published >= quota,
+          growthText: `Target Kuota ${pct}% (${published}/${quota} Konten)`,
+          metrics: snapshot.headlineMetrics,
+        };
+      }
+
+      // Dynamic archived cycle ALL branches (e.g. Cycle 16, 15, 14)
+      const pub = activeSnap.totalReels;
+      const prevPub = prevSnap?.totalReels || 14;
       const quota = 14;
-      const pct = ((published / quota) * 100).toFixed(1);
+      const pct = Math.round((pub / quota) * 1000) / 10;
+      const prevPct = Math.round((prevPub / quota) * 1000) / 10;
+
       return {
         branchTitle: undefined,
-        contextSubtitle:
-          "Optik I See You (PWT · PBG · CLP · WNS) · Lunar Eyewear Tegal · Konsolidasi Intelligence Mingguan",
-        totalPublished: published,
+        contextSubtitle: `Konsolidasi 5 Cabang · Arsip ${activeCycle.shortLabel}`,
+        totalPublished: pub,
         targetQuota: quota,
-        achieved: published >= quota,
-        growthText: `Target Kuota ${pct}% (${published}/${quota} Konten)`,
-        metrics: ACTUAL_HEADLINE_METRICS,
+        achieved: pub >= quota,
+        growthText: `Target Kuota ${pct.toFixed(1)}% (${pub}/${quota} Konten)`,
+        metrics: [
+          snapshot.headlineMetrics[0],
+          {
+            id: `m-reach-c${activeSnap.cycleNumber}`,
+            key: "weekly_reach",
+            label: `Produksi Reels Terverifikasi (Siklus ${activeSnap.cycleNumber})`,
+            value: pub,
+            unit: "video reels",
+            previousValue: prevPub,
+            deltaPercent: calcDelta(pub, prevPub),
+            date: activeSnap.endDate,
+            source: "sheets_sync" as const,
+            sourceLabel: `Google Sheets (${activeSnap.startDate} s/d ${activeSnap.endDate})`,
+            isDemo: false,
+            notes: `${pub} video Reels aktif pada ${activeCycle.shortLabel}.`,
+          },
+          {
+            id: `m-story-c${activeSnap.cycleNumber}`,
+            key: "story_production",
+            label: `Produksi Story PWT (Nuha)`,
+            value: activeSnap.totalStories,
+            unit: "story IG",
+            previousValue: prevSnap?.totalStories || 0,
+            deltaPercent: calcDelta(activeSnap.totalStories, prevSnap?.totalStories || 0),
+            date: activeSnap.endDate,
+            source: "sheets_sync" as const,
+            sourceLabel: `Rekap Story PWT (${activeCycle.shortLabel})`,
+            isDemo: false,
+            notes: `${activeSnap.totalStories} story tercatat di akun utama Purwokerto.`,
+          },
+          {
+            id: `m-dm-c${activeSnap.cycleNumber}`,
+            key: "engagement",
+            label: "Pesan DM Konsultasi Masuk",
+            value: activeSnap.totalDm,
+            unit: "pesan DM",
+            previousValue: prevSnap?.totalDm || 0,
+            deltaPercent: calcDelta(activeSnap.totalDm, prevSnap?.totalDm || 0),
+            date: activeSnap.endDate,
+            source: "sheets_sync" as const,
+            sourceLabel: `Rekap DM Masuk (${activeCycle.shortLabel})`,
+            isDemo: false,
+            notes: `${activeSnap.totalDm} DM konsultasi masuk pada periode ini.`,
+          },
+          {
+            id: `m-quota-c${activeSnap.cycleNumber}`,
+            key: "save_rate",
+            label: "Pencapaian Target Output Kuota",
+            value: pct,
+            unit: "% dari target",
+            previousValue: prevPct,
+            deltaPercent: calcDelta(pct, prevPct),
+            date: activeSnap.endDate,
+            source: "sheets_sync" as const,
+            sourceLabel: `Evaluasi ${activeCycle.shortLabel}`,
+            isDemo: false,
+            notes: `${pub} dari target minimal ${quota} video/minggu.`,
+          },
+        ],
       };
     }
 
-    const c17Start = c17.startDate || ACTIVE_MEETING_CYCLE.startDate;
-    const c17End = c17.endDate || ACTIVE_MEETING_CYCLE.endDate;
-    const c16Start = c16.startDate || "2026-12-01";
-    const c16End = c16.endDate || "2026-12-07";
+    // Individual branch view synced dynamically to selected cycle snapshot
+    const cur = activeSnap?.bySheetKey[spec.sheetKey] || { count: 0, views: 0, likes: 0, evaluated: 0 };
+    const prev = prevSnap?.bySheetKey[spec.sheetKey] || { count: 0, views: 0, likes: 0, evaluated: 0 };
 
-    const cur = aggregateReelsForPeriod(c17.allWeeklyReels || [], spec.sheetKey, c17Start, c17End);
-    const prev = aggregateReelsForPeriod(c16.allWeeklyReels || [], spec.sheetKey, c16Start, c16End);
-
-    const branchFollowers = spFollowers[spec.key] || {};
-    const followersCount = Number(branchFollowers.followers) || 0;
-    const lastDate = String(branchFollowers.lastRecordedDate || c17End);
-    const picItem = picTracker.find((p) => p.sheetKey === spec.sheetKey);
+    const branchFollowers = snapshot.spreadsheetFollowersByBranch[spec.key];
+    const followersCount = Number(branchFollowers?.followers) || 0;
+    const lastDate = String(branchFollowers?.lastRecordedDate || activeSnap?.endDate || "");
+    const picItem = snapshot.picTracker.find((p) => p.sheetKey === spec.sheetKey);
     const latestSheetDate = picItem?.latestDate || lastDate;
 
     const quotaPct = spec.targetQuota > 0 ? Math.round((cur.count / spec.targetQuota) * 1000) / 10 : 0;
     const prevQuotaPct = spec.targetQuota > 0 ? Math.round((prev.count / spec.targetQuota) * 1000) / 10 : 0;
 
-    // For Purwokerto, include Nuha's story output directly from Siklus 17
     const isPwt = spec.key === "PWT";
-    const storiesCur = isPwt ? Number(c17.totalStoriesUploaded) || 0 : cur.evaluated;
-    const storiesPrev = isPwt ? Number(c16.totalStoriesUploaded) || 0 : prev.evaluated;
-
-    const engagementCur = isPwt ? Number(c17.totalDmInquiries) || 0 : cur.likes;
-    const engagementPrev = isPwt ? Number(c16.totalDmInquiries) || 0 : prev.likes;
+    const storiesCur = isPwt ? activeSnap?.totalStories || 0 : cur.evaluated;
+    const storiesPrev = isPwt ? prevSnap?.totalStories || 0 : prev.evaluated;
+    const engagementCur = isPwt ? activeSnap?.totalDm || 0 : cur.likes;
+    const engagementPrev = isPwt ? prevSnap?.totalDm || 0 : prev.likes;
 
     return {
       branchTitle: spec.title,
@@ -179,9 +366,9 @@ export const DashboardView: React.FC = () => {
           deltaPercent: calcDelta(cur.count, prev.count),
           date: latestSheetDate,
           source: "sheets_sync" as const,
-          sourceLabel: `Google Sheets ${spec.sheetKey} (${c17Start} s/d ${c17End})`,
+          sourceLabel: `Google Sheets ${spec.sheetKey} (${activeCycle.shortLabel})`,
           isDemo: false,
-          notes: `${cur.count} video Reels terbit di Siklus 17 (Siklus 16: ${prev.count} video). Target kuota ${spec.targetQuota}/minggu.`,
+          notes: `${cur.count} video Reels terbit di ${activeCycle.shortLabel} (sebelumnya: ${prev.count}). Target ${spec.targetQuota}/minggu.`,
         },
         {
           id: `m-story-${spec.key.toLowerCase()}`,
@@ -194,28 +381,28 @@ export const DashboardView: React.FC = () => {
           date: latestSheetDate,
           source: "sheets_sync" as const,
           sourceLabel: isPwt
-            ? `Rekap Story PWT (${c17Start} s/d ${c17End})`
-            : `Audit H+3 ${spec.sheetKey} (${c17Start} s/d ${c17End})`,
+            ? `Rekap Story PWT (${activeCycle.shortLabel})`
+            : `Audit H+3 ${spec.sheetKey} (${activeCycle.shortLabel})`,
           isDemo: false,
           notes: isPwt
-            ? `${storiesCur} story terdata pada Siklus 17 (Siklus 16: ${storiesPrev} story) di akun pusat.`
-            : `${cur.evaluated} dari ${cur.count} video Reels Siklus 17 sudah selesai evaluasi H+3.`,
+            ? `${storiesCur} story terdata di akun pusat.`
+            : `${cur.evaluated} dari ${cur.count} video Reels selesai evaluasi H+3.`,
         },
         {
           id: `m-engagement-${spec.key.toLowerCase()}`,
           key: "engagement",
-          label: isPwt ? "Pesan DM Konsultasi PWT" : `Likes Reels ${spec.key} (Siklus 17)`,
+          label: isPwt ? "Pesan DM Konsultasi PWT" : `Likes Reels ${spec.key}`,
           value: engagementCur,
           unit: isPwt ? "pesan DM" : "likes tercatat",
           previousValue: engagementPrev,
           deltaPercent: calcDelta(engagementCur, engagementPrev),
           date: latestSheetDate,
           source: "sheets_sync" as const,
-          sourceLabel: `Google Sheets ${spec.sheetKey} (Siklus 17)`,
+          sourceLabel: `Google Sheets ${spec.sheetKey} (${activeCycle.shortLabel})`,
           isDemo: false,
           notes: isPwt
-            ? `${engagementCur} DM masuk via Story PWT (Siklus 16: ${engagementPrev} DM).`
-            : `${cur.views.toLocaleString("id-ID")} views & ${cur.likes.toLocaleString("id-ID")} likes terdata di Siklus 17.`,
+            ? `${engagementCur} DM masuk via Story PWT.`
+            : `${cur.views.toLocaleString("id-ID")} views & ${cur.likes.toLocaleString("id-ID")} likes terdata.`,
         },
         {
           id: `m-quota-${spec.key.toLowerCase()}`,
@@ -227,13 +414,13 @@ export const DashboardView: React.FC = () => {
           deltaPercent: calcDelta(quotaPct, prevQuotaPct),
           date: latestSheetDate,
           source: "sheets_sync" as const,
-          sourceLabel: `Evaluasi Siklus 17 ${spec.key}`,
+          sourceLabel: `Evaluasi ${activeCycle.shortLabel} ${spec.key}`,
           isDemo: false,
           notes: `${cur.count} dari target ${spec.targetQuota} video Reels mingguan.`,
         },
       ],
     };
-  }, [selectedBranchId]);
+  }, [selectedBranchId, selectedCycleNumber, snapshot, activeCycle, activeSnap, prevSnap]);
 
   return (
     <div className="space-y-6">
@@ -251,8 +438,9 @@ export const DashboardView: React.FC = () => {
         emptyActionLabel="Buka Modul Analytics"
         onEmptyAction={() => (window.location.href = "/analytics")}
       >
+        {/* Panoramic Living Cityscape Hero + 5-Branch Live Weather Bar */}
         <PerformanceHeader
-          periodLabel="Siklus 17 · 8-14 Desember 2026 (Rapat Evaluasi Selasa, 15 Desember 2026)"
+          periodLabel={activeCycle.label}
           publishTargetAchieved={branchDashboardData.achieved}
           totalPostsPublished={branchDashboardData.totalPublished}
           targetQuotaTotal={branchDashboardData.targetQuota}
@@ -260,43 +448,118 @@ export const DashboardView: React.FC = () => {
           branchTitle={branchDashboardData.branchTitle}
           branchKey={selectedBranchId}
           contextSubtitle={branchDashboardData.contextSubtitle}
-          provenanceDate="14 Desember 2026"
-          provenanceLabel="Data sinkronisasi Google Sheets 5 Cabang terverifikasi per 14 Desember 2026"
+          provenanceDate={activeSnap?.endDate || "14 Desember 2026"}
+          provenanceLabel={`Data sinkronisasi Google Sheets 5 Cabang terverifikasi per ${activeSnap?.endDate || "14 Des 2026"}`}
+          onWeatherLoaded={handleWeatherLoaded}
         />
 
-        {/* Real-time Google Sheets PIC Submission Alert Banner */}
-        <PicSubmissionBanner />
+        {/* #5 Auto-Cycle Picker, #4 Mode Rapat, #7 WA Direksi, #10 Role Switcher & Audit Trail */}
+        <RoleWorkspaceBar
+          selectableCycles={selectableCycles}
+          selectedCycleNumber={selectedCycleNumber}
+          onSelectCycle={(num) => {
+            setSelectedCycleNumber(num);
+            logAction("Ganti Siklus", `Berpindah ke Siklus ${num}`);
+          }}
+          availableDataCycles={snapshot.availableDataCycles}
+          activeRole={activeRole}
+          onChangeRole={(role) => {
+            setActiveRole(role);
+            try {
+              localStorage.setItem("isy_workspace_role", role);
+            } catch {}
+            logAction("Ganti Peran", `Tampilan dialihkan ke mode ${role}`);
+          }}
+          onOpenMeetingDeck={() => {
+            setMeetingDeckOpen(true);
+            logAction("Buka Mode Rapat", activeCycle.shortLabel);
+          }}
+          onOpenSummary={() => {
+            setSummaryOpen(true);
+            logAction("Buka Ringkasan WA", activeCycle.shortLabel);
+          }}
+          auditLogs={auditLogs}
+        />
 
-        {/* Headline KPIs — Dynamic Siklus 17 for ALL and every individual branch */}
+        {/* #6 Smart Operational Anomaly Alerts + Promo Hujan Home Service Copy */}
+        <SmartAnomalyAlerts
+          weatherBranches={weatherBranches}
+          branchStats={snapshot.branchMapStats}
+          unevaluatedReelsCount={activeSnap?.unevaluatedCount ?? 0}
+          onLogAction={logAction}
+        />
+
+        {/* #2 Real-time Google Sheets PIC Submission Alert Banner + 1-Click WA Reminder */}
+        <PicSubmissionBanner
+          picTracker={snapshot.picTracker}
+          lastSync={snapshot.syncTimestamp}
+          onLogAction={logAction}
+        />
+
+        {/* Headline KPIs — Dynamic per Branch & per Cycle */}
         <KpiMetricGroup
           metrics={branchDashboardData.metrics}
           targetQuota={branchDashboardData.targetQuota}
           totalPublished={branchDashboardData.totalPublished}
           cycleTitle={
             selectedBranchId === "all"
-              ? "Metrik Kunci & Provenance · Siklus 17 (8-14 Des 2026)"
-              : `Metrik Cabang & Provenance · ${branchDashboardData.branchTitle} · Siklus 17`
+              ? `Metrik Kunci & Provenance · ${activeCycle.shortLabel}`
+              : `Metrik Cabang & Provenance · ${branchDashboardData.branchTitle} · ${activeCycle.shortLabel}`
           }
-          comparisonTitle="Komparasi vs Siklus 16 (1-7 Des 2026) · Cutoff 2026-12-14"
+          comparisonTitle={`Komparasi vs Siklus ${activeSnap?.cycleNumber ? activeSnap.cycleNumber - 1 : 16} · Cutoff ${activeSnap?.endDate || "2026-12-14"}`}
         />
 
-        {/* Resume Kunjungan Web Photobooth & Nomor Antrian Online */}
+        {/* #3 Interactive 3D Terrain Map (Gunung Slamet, Barlingmascakeb & Tegal) */}
+        <div id="peta-3d-cabang" className="scroll-mt-20">
+          <BranchMap3D
+            branchStats={snapshot.branchMapStats}
+            weatherBranches={weatherBranches}
+            onLogAction={logAction}
+          />
+        </div>
+
+        {/* #1 Weather-vs-Traffic Correlation & #8 Content Pillar Leaderboard */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 mb-8">
+          <WeatherTrafficCorrelation
+            weatherBranches={weatherBranches}
+            storyDaily={snapshot.storyDaily}
+          />
+          <ContentPillarLeaderboard
+            cycles={snapshot.cycles}
+            combinedPillars={snapshot.combinedPillars}
+            activeCycleNumber={selectedCycleNumber}
+          />
+        </div>
+
+        {/* Below-the-fold lazy-loaded operational modules */}
         <WebPhotoboothAndQueueResume />
-
-        {/* Resume Report per Cabang (5 Cabang: PWT, CLP, PBG, WNS, TGL) */}
         <BranchResumeCard />
-
-        {/* Tracking Klik "Antrian Cek Mata" optikiseeyou.com */}
         <AntrianTrackingCard />
-
-        {/* Google Search Console - Click Report optikiseeyou.com */}
         <GscClickReport />
-
-        {/* Jaringan Cabang & Foto Lokasi Nyata */}
         <BranchLocationsShowcase />
+        <PriorityAttention issues={snapshot.priorityIssues} />
 
-        {/* Peluang & Perhatian Strategis */}
-        <PriorityAttention issues={ACTUAL_PRIORITY_ISSUES} />
+        {/* #4 Fullscreen Executive Meeting Deck Modal */}
+        <MeetingDeckModal
+          open={meetingDeckOpen}
+          onClose={() => setMeetingDeckOpen(false)}
+          cycle={activeCycle}
+          cycleSnapshot={activeSnap}
+          branchStats={snapshot.branchMapStats}
+          weatherBranches={weatherBranches}
+          pillars={snapshot.combinedPillars}
+        />
+
+        {/* #7 One-Click WA Direksi & PDF Summary Modal */}
+        <ExecutiveSummaryModal
+          open={summaryOpen}
+          onClose={() => setSummaryOpen(false)}
+          cycle={activeCycle}
+          cycleSnapshot={activeSnap}
+          branchStats={snapshot.branchMapStats}
+          weatherBranches={weatherBranches}
+          onLogAction={logAction}
+        />
       </StateRenderer>
     </div>
   );

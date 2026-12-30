@@ -445,3 +445,100 @@ export function isDateInCycle(
   return d >= cycle.startDate && d <= cycle.endDate;
 }
 
+const INDO_MONTHS_FULL = [
+  "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+  "Juli", "Agustus", "September", "Oktober", "November", "Desember",
+];
+const INDO_MONTHS_SHORT = [
+  "Jan", "Feb", "Mar", "Apr", "Mei", "Jun",
+  "Jul", "Agu", "Sep", "Okt", "Nov", "Des",
+];
+
+function addDaysIso(isoDate: string, days: number): string {
+  const [y, m, d] = isoDate.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d + days));
+  const yy = dt.getUTCFullYear();
+  const mm = String(dt.getUTCMonth() + 1).padStart(2, "0");
+  const dd = String(dt.getUTCDate()).padStart(2, "0");
+  return `${yy}-${mm}-${dd}`;
+}
+
+function formatRangeLabel(startIso: string, endIso: string): { short: string; full: string } {
+  const [sy, sm, sd] = startIso.split("-").map(Number);
+  const [ey, em, ed] = endIso.split("-").map(Number);
+  if (sm === em && sy === ey) {
+    return {
+      short: `${sd}-${ed} ${INDO_MONTHS_SHORT[sm - 1]}`,
+      full: `${sd}-${ed} ${INDO_MONTHS_FULL[sm - 1]} ${ey}`,
+    };
+  }
+  return {
+    short: `${sd} ${INDO_MONTHS_SHORT[sm - 1]} - ${ed} ${INDO_MONTHS_SHORT[em - 1]}`,
+    full: `${sd} ${INDO_MONTHS_FULL[sm - 1]} - ${ed} ${INDO_MONTHS_FULL[em - 1]} ${ey}`,
+  };
+}
+
+/**
+ * Engine Kalender Siklus Otomatis (Zero Hardcode Tanggal Siklus)
+ * Menurunkan rentang Selasa–Senin WIB dan jadwal rapat Selasa untuk nomor siklus berapa pun,
+ * berpatokan pada Siklus 17 (2026-12-08 s/d 2026-12-14, rapat 2026-12-15).
+ */
+export function computeCycleByNumber(cycleNumber: number): EvaluationCycle {
+  const existing = EVALUATION_CYCLES.find((c) => c.cycleNumber === cycleNumber);
+  if (existing) return existing;
+
+  const anchorStart = "2026-12-08"; // Cycle 17 Tuesday
+  const offsetDays = (cycleNumber - 17) * 7;
+  const startDate = addDaysIso(anchorStart, offsetDays);
+  const endDate = addDaysIso(startDate, 6);
+  const meetingDate = addDaysIso(startDate, 7);
+  const range = formatRangeLabel(startDate, endDate);
+  const [my, mm, md] = meetingDate.split("-").map(Number);
+  const meetingIndo = `${md} ${INDO_MONTHS_FULL[mm - 1]} ${my}`;
+  const todayWib = getWibToday();
+
+  return {
+    id: `cycle-${cycleNumber}`,
+    cycleNumber,
+    label: `Siklus ${cycleNumber} · ${range.full} · Rapat ${md} ${INDO_MONTHS_FULL[mm - 1]}`,
+    shortLabel: `Siklus ${cycleNumber} (${range.short})`,
+    meetingDate,
+    meetingTarget: `Selasa, ${meetingIndo}`,
+    meetingDateTitle: `Rapat Evaluasi Mingguan - Selasa, ${meetingIndo}`,
+    startDate,
+    endDate,
+    previousCycleId: cycleNumber > 1 ? `cycle-${cycleNumber - 1}` : undefined,
+    isCurrent: todayWib >= startDate && todayWib <= endDate,
+    isPartial: todayWib >= startDate && todayWib < endDate,
+    isArchive: endDate < todayWib,
+  };
+}
+
+/**
+ * Mendeteksi nomor siklus kalender saat ini berdasarkan tanggal WIB nyata
+ */
+export function getCalendarCycleNumber(date: Date = new Date()): number {
+  const today = getWibToday(date);
+  const [ty, tm, td] = today.split("-").map(Number);
+  const todayUtc = Date.UTC(ty, tm - 1, td);
+  const anchorUtc = Date.UTC(2026, 11, 8); // 2026-12-08 (Cycle 17)
+  const diffDays = Math.floor((todayUtc - anchorUtc) / 86400000);
+  return Math.max(1, 17 + Math.floor(diffDays / 7));
+}
+
+/**
+ * Menghasilkan daftar siklus dinamis untuk dropdown pemilih siklus di dashboard
+ */
+export function getSelectableCycles(
+  fromCycle = 15,
+  toCycle?: number
+): EvaluationCycle[] {
+  const calNum = getCalendarCycleNumber();
+  const maxCycle = toCycle ?? Math.max(20, calNum + 1);
+  const list: EvaluationCycle[] = [];
+  for (let n = maxCycle; n >= fromCycle; n--) {
+    list.push(computeCycleByNumber(n));
+  }
+  return list;
+}
+

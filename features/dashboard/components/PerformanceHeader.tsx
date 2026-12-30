@@ -30,6 +30,7 @@ interface PerformanceHeaderProps {
   contextSubtitle?: string;
   branchTitle?: string;
   branchKey?: string;
+  onWeatherLoaded?: (branches: BranchWeatherEntry[]) => void;
 }
 
 function getWibDateInfo(date: Date): {
@@ -99,6 +100,7 @@ export const PerformanceHeader: React.FC<PerformanceHeaderProps> = ({
   wowGrowthText = "Target Kuota 121.4% (17/14 Konten)",
   branchTitle,
   branchKey = "all",
+  onWeatherLoaded,
 }) => {
   const [dateInfo, setDateInfo] = useState(() => getWibDateInfo(new Date()));
   // Default to BMKG + Live Nowcast fusion (exact store kelurahan + real rainfall mm verification!)
@@ -129,12 +131,13 @@ export const PerformanceHeader: React.FC<PerformanceHeaderProps> = ({
         setBranchesWeather(list);
         setHasAnyRain(Boolean(data.hasAnyRain));
         setRainingCities(Array.isArray(data.rainingCities) ? data.rainingCities : []);
+        onWeatherLoaded?.(list);
       })
       .catch(() => {});
     return () => {
       active = false;
     };
-  }, [branchKey, preferredSource]);
+  }, [branchKey, preferredSource, onWeatherLoaded]);
 
   const handleToggleSource = useCallback(() => {
     const order: Array<"bmkg-nowcast" | "bmkg" | "open-meteo"> = ["bmkg-nowcast", "bmkg", "open-meteo"];
@@ -269,18 +272,18 @@ export const PerformanceHeader: React.FC<PerformanceHeaderProps> = ({
             </span>
           )}
 
-          <Link
-            href="/roadmap-preview"
+          <a
+            href="#peta-3d-cabang"
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-semibold whitespace-nowrap border backdrop-blur-md transition-colors ${
               isNight
                 ? "bg-amber-500/20 text-amber-200 border-amber-400/30 hover:bg-amber-500/30"
                 : "bg-amber-50/95 text-amber-900 border-amber-300/80 hover:bg-amber-100"
             }`}
-            title="Coba pratinjau interaktif 10 rekomendasi update UI & fitur IMI"
+            title="Lompat ke Peta 3D Live Jaringan 5 Cabang"
           >
             <Compass className="w-3.5 h-3.5 shrink-0" />
-            <span>Lab 10 Fitur Baru</span>
-          </Link>
+            <span>Peta 3D Cabang</span>
+          </a>
         </div>
 
         {/* ROW 2: GREETING + OPERATIONAL TRAFFIC/WEATHER SUMMARY */}

@@ -30,8 +30,14 @@ import {
 import { CombinedWebResume, getCombinedWebResume } from "@/lib/antrian-tracking";
 import { getCurrentMonthKey, getAvailableMonths, formatMonthLabel, getWeekOptions } from "@/lib/month-utils";
 import { getMonthlyWebPerformanceData } from "@/lib/monthly-web-performance";
-import { exportWebPerformanceToPDF, exportWebPerformanceToPPT } from "@/lib/export-pdf-ppt";
-import { MonthlyWebPerformanceReport } from "@/features/reports/components/MonthlyWebPerformanceReport";
+import dynamic from "next/dynamic";
+const MonthlyWebPerformanceReport = dynamic(
+  () =>
+    import("@/features/reports/components/MonthlyWebPerformanceReport").then(
+      (m) => m.MonthlyWebPerformanceReport
+    ),
+  { ssr: false }
+);
 import { WeekFilterKey } from "@/types";
 import { RealCloudflareMetrics } from "@/lib/cloudflare-r2";
 
@@ -66,6 +72,7 @@ export const WebPhotoboothAndQueueResume: React.FC<WebPhotoboothAndQueueResumePr
     setExportNotice(null);
     try {
       const data = getMonthlyWebPerformanceData(selectedMonth, selectedWeek, cloudflareReal);
+      const { exportWebPerformanceToPDF } = await import("@/lib/export-pdf-ppt");
       await exportWebPerformanceToPDF(data);
       setExportNotice(`PDF Laporan Web ${data.periodLabel || data.monthLabel} berhasil diunduh!`);
       setTimeout(() => setExportNotice(null), 4000);
@@ -82,6 +89,7 @@ export const WebPhotoboothAndQueueResume: React.FC<WebPhotoboothAndQueueResumePr
     setExportNotice(null);
     try {
       const data = getMonthlyWebPerformanceData(selectedMonth, selectedWeek, cloudflareReal);
+      const { exportWebPerformanceToPPT } = await import("@/lib/export-pdf-ppt");
       await exportWebPerformanceToPPT(data);
       setExportNotice(`PPT Laporan Web ${data.periodLabel || data.monthLabel} berhasil diunduh!`);
       setTimeout(() => setExportNotice(null), 4000);
