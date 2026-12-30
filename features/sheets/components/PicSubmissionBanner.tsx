@@ -71,13 +71,16 @@ export const PicSubmissionBanner: React.FC<PicSubmissionBannerProps> = ({
   const waReminderText = useMemo(() => {
     const chosen = pendingPics.filter((p) => selectedReminderKeys.includes(p.sheetKey));
     const lines = chosen
-      .map(
-        (p) =>
-          `- ${p.pic} (${p.branch.replace(" (Second Brand)", "")}, tab "${p.sheetKey}", terakhir ${p.latestDate.slice(5)||"N/A"})`
-      )
+      .map((p) => {
+        const lastDate = p.latestDate || p.lastSheetDate || "";
+        const info = lastDate
+          ? `terakhir ${lastDate}${p.daysBehind ? ` · tertunda ${p.daysBehind} hari` : ""}`
+          : "belum ada data";
+        return `- ${p.pic} (${p.branch.replace(" (Second Brand)", "")}, tab "${p.sheetKey}", ${info})`;
+      })
       .join("\n");
     return `Halo Tim PIC Optik I See You & Lunar Eyewear,\n\nMengingatkan untuk segera memperbarui laporan harian Google Sheets untuk Siklus ${cycle}:\n${lines || "- Seluruh PIC sudah lengkap!"}\n\nLink Rekap: https://radar.optikiseeyou.com/spreadsheet\nTerima kasih atas kerja samanya!`;
-  }, [pendingPics, selectedReminderKeys,cycle]);
+  }, [pendingPics, selectedReminderKeys, cycle]);
 
   const handleSyncNow = async () => {
     setIsSyncing(true);
@@ -224,7 +227,7 @@ export const PicSubmissionBanner: React.FC<PicSubmissionBannerProps> = ({
                   }`}
                 >
                   {checked ? "✓ " : "+ "}
-                  {p.pic} ({p.latestDate.slice(5)||"N/A"})
+                  {p.pic} ({(p.latestDate || p.lastSheetDate || "").slice(5) || "—"})
                 </button>
               );
             })}
@@ -312,17 +315,30 @@ export const PicSubmissionBanner: React.FC<PicSubmissionBannerProps> = ({
               {p.branch.replace(" (Second Brand)", "")}
             </span>
             <div className="pt-2 mt-2 border-t border-border/60 flex items-center justify-between text-[10px] w-full gap-1">
-              <span className="text-foreground-muted font-medium tabular-nums">
-                {p.latestDate.slice(5)||"N/A"}
+              <span
+                className="text-foreground-muted font-medium tabular-nums"
+                title={
+                  !p.latestDate && p.lastSheetDate
+                    ? `Belum mengisi Siklus ${cycle}; data terakhir di Sheet: ${p.lastSheetDate}`
+                    : p.latestDate
+                      ? `Laporan terakhir: ${p.latestDate}`
+                      : "Belum ada laporan tercatat"
+                }
+              >
+                {(p.latestDate || p.lastSheetDate || "").slice(5) || "—"}
               </span>
               <span
-                className={`font-bold px-1.5 py-0.5 rounded-md ${
+                className={`font-bold px-1.5 py-0.5 rounded-md whitespace-nowrap ${
                   p.isUpToDate
                     ? "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300"
                     : "bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300"
                 }`}
               >
-                {p.isUpToDate ? "Lengkap" : "Pending"}
+                {p.isUpToDate
+                  ? "Lengkap"
+                  : p.daysBehind && p.daysBehind > 0
+                    ? `Pending · ${p.daysBehind}h`
+                    : "Pending"}
               </span>
             </div>
           </button>

@@ -267,31 +267,49 @@ function buildCycle(
     const latestDate =
       rows
         .map((r) => r.reportDate || "")
+        .filter(Boolean)
         .sort()
         .at(-1) || "";
-    const daysBehind = latestDate
+    const allRowsForPic: { reportDate: string | null }[] =
+      pic.sheetKey === "Rekap Story PWT"
+        ? raw.storyData
+        : sheets[pic.sheetKey] || [];
+    const lastSheetDate =
+      allRowsForPic
+        .map((r) => r.reportDate || "")
+        .filter((d) => !!d && d <= cutoff)
+        .sort()
+        .at(-1) || latestDate;
+    const referenceDate = latestDate || lastSheetDate;
+    const daysBehind = referenceDate
       ? Math.max(
           0,
-          Math.floor((Date.parse(cutoff) - Date.parse(latestDate)) / 86400000),
+          Math.floor(
+            (Date.parse(cutoff) - Date.parse(referenceDate)) / 86400000,
+          ),
         )
       : Math.floor((Date.parse(cutoff) - Date.parse(startDate)) / 86400000) + 1;
     const isUpToDate = !!latestDate && daysBehind <= 1;
     const name =
       BRANCH_META.find((b) => b.sheetKey === pic.sheetKey)?.pic.split(" ")[0] ||
       pic.pic;
+    const statusText = isUpToDate
+      ? "Terkini"
+      : !latestDate
+        ? lastSheetDate
+          ? `Belum isi Siklus ${n} (terakhir ${lastSheetDate})`
+          : "Belum ada laporan"
+        : `Tertunda ${daysBehind} hari (terakhir ${latestDate})`;
     return {
       ...pic,
       pic: name,
       latestDate,
+      lastSheetDate,
       totalEntries: rows.length,
       daysBehind,
       isUpToDate,
-      statusText: !latestDate
-        ? "Belum ada laporan"
-        : isUpToDate
-          ? "Terkini"
-          : "Perlu diperiksa",
-      whatsappReminder: `Halo ${name}, mohon cek laporan ${pic.sheetKey} untuk Siklus ${n} (${startDate} - ${endDate}). Terima kasih!`,
+      statusText,
+      whatsappReminder: `Halo ${name}, mohon cek dan perbarui laporan ${pic.sheetKey} untuk Siklus ${n} (${startDate} - ${endDate}).${referenceDate ? ` Data terakhir tercatat: ${referenceDate}.` : ""} Link rekap: https://radar.optikiseeyou.com/spreadsheet. Terima kasih!`,
     };
   });
   const bySheetKey: CycleSnapshot["bySheetKey"] = {};

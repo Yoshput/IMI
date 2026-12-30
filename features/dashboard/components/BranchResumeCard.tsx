@@ -56,9 +56,16 @@ export function BranchResumeCard({
             </div>
             {[
               ["Reels", b.reelsCount + " / " + b.targetQuota],
-              ["Tayangan", b.views ? b.views.toLocaleString("id-ID") : "N/A"],
+              [
+                "Tayangan",
+                b.views
+                  ? b.views.toLocaleString("id-ID")
+                  : b.reelsCount > 0
+                    ? "Menunggu H+3"
+                    : "—",
+              ],
               ["Dievaluasi", b.evaluated],
-              ["Booking", bookings ?? "N/A"],
+              ["Booking", bookings ?? "—"],
             ].map(([label, v]) => (
               <div key={label} className="tabular-nums font-semibold">
                 <span className="block text-xs font-normal text-foreground-secondary">

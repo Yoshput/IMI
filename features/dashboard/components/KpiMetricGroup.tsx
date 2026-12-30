@@ -32,6 +32,7 @@ export function KpiMetricGroup({
   const before = previous && metrics(previous, id);
   const scope = cycle.branchMapStats.find((b) => b.branchId === id);
   const quota = scope?.targetQuota ?? 14;
+  const isRunning = cycle.cutoff < cycle.endDate;
   return (
     <section data-tour="kpi-metrics" className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-1">
@@ -47,6 +48,9 @@ export function KpiMetricGroup({
           const old = before?.[i][1];
           const diff =
             typeof old === "number" && typeof v === "number" ? v - old : null;
+          const isMissingStory =
+            v === null &&
+            (label === "Story Purwokerto" || label === "DM Purwokerto");
           return (
             <div
               key={label}
@@ -57,7 +61,11 @@ export function KpiMetricGroup({
             >
               <div className="text-xs font-medium">{label}</div>
               <div className="mt-2 text-[clamp(1.35rem,3vw,2.4rem)] font-semibold tracking-tight tabular-nums">
-                {v?.toLocaleString("id-ID") ?? "N/A"}
+                {v !== null
+                  ? v.toLocaleString("id-ID")
+                  : isMissingStory
+                    ? "0"
+                    : "—"}
                 {!i && (
                   <span className="text-base font-medium text-emerald-100">
                     {" "}
@@ -71,12 +79,16 @@ export function KpiMetricGroup({
                   (!i ? "text-emerald-100" : "text-foreground-secondary")
                 }
               >
-                {diff === null
-                  ? "Tanpa pembanding"
-                  : (diff > 0 ? "+" : "") +
+                {diff !== null
+                  ? (diff > 0 ? "+" : "") +
                     diff.toLocaleString("id-ID") +
                     " vs Siklus " +
-                    (cycle.cycleNumber - 1)}
+                    (cycle.cycleNumber - 1)
+                  : isMissingStory
+                    ? isRunning
+                      ? `Belum masuk di Siklus ${cycle.cycleNumber}`
+                      : "Belum ada laporan Story"
+                    : "Tanpa pembanding"}
               </p>
             </div>
           );

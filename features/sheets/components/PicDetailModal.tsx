@@ -32,6 +32,7 @@ export interface PicTrackerItem {
   branch: string;
   sheetKey: string;
   latestDate: string;
+  lastSheetDate?: string;
   totalEntries: number;
   isUpToDate: boolean;
   daysBehind?: number;

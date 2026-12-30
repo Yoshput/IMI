@@ -305,14 +305,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     {
       direksi: [
         "kpi",
+        "pic",
         "map",
         "alerts",
         "branches",
-        "pic",
         "insights",
         "traffic",
       ],
-      pic: ["branches", "pic", "alerts", "kpi", "map", "insights", "traffic"],
+      pic: ["pic", "branches", "alerts", "kpi", "map", "insights", "traffic"],
       kreator: [
         "insights",
         "alerts",
@@ -382,6 +382,29 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           {syncStatus} · {snapshot.syncTimestamp.slice(0, 10)} ·{" "}
           {activeCycle.startDate} - {activeCycle.endDate}
         </p>
+        {activeSnap &&
+          activeSnap.cutoff < activeSnap.endDate &&
+          activeSnap.storyDaily.length === 0 &&
+          snapshot.cycles[selectedCycleNumber - 1] && (
+            <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-950">
+              <span>
+                <strong>Siklus {selectedCycleNumber} baru berjalan</strong> ({activeCycle.startDate} s/d {activeSnap.cutoff}). Sebagian laporan PIC &amp; Story/DM belum diinput di Google Sheets.
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  choose(selectedCycleNumber - 1);
+                  logAction(
+                    "Ganti Siklus",
+                    `Beralih ke Siklus ${selectedCycleNumber - 1} (data lengkap)`,
+                  );
+                }}
+                className="shrink-0 rounded-lg bg-[#124734] px-3 py-1 font-semibold text-white hover:bg-[#0E3829] cursor-pointer"
+              >
+                Lihat Siklus {selectedCycleNumber - 1} (Lengkap)
+              </button>
+            </div>
+          )}
       </div>
       {widgets ? (
         order[activeRole].map((key) => (
