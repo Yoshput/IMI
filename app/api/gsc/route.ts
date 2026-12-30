@@ -1,4 +1,3 @@
-import { isSectionUnlocked } from "@/lib/auth";
 import { GoogleAuth } from "google-auth-library";
 import { dashboardPeriod } from "@/lib/dashboard-traffic";
 import { NextRequest, NextResponse } from "next/server";
@@ -12,8 +11,6 @@ export async function GET(req: NextRequest) {
     const { searchParams } = new URL(req.url);
     const cycle = searchParams.get("cycle");
     if (cycle !== null) {
-      if (!(await isSectionUnlocked("workspace")))
-        return NextResponse.json({ success: false }, { status: 401 });
       const range = dashboardPeriod(cycle);
       if (!range) return NextResponse.json({ success: false }, { status: 400 });
       const { GSC_CLIENT_EMAIL, GSC_PRIVATE_KEY, GSC_SITE_URL } = process.env;

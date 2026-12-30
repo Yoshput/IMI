@@ -1,4 +1,3 @@
-import { isSectionUnlocked } from "@/lib/auth";
 import { ALL_BRANCH_LOCATIONS } from "@/lib/branch-locations";
 import { NextRequest, NextResponse } from "next/server";
 import { getDashboardServerSnapshot } from "@/lib/dashboard-snapshot";
@@ -1721,11 +1720,6 @@ function project(
 export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
-    if (
-      searchParams.get("view") !== "landing" &&
-      !(await isSectionUnlocked("workspace"))
-    )
-      return NextResponse.json({ success: false }, { status: 401 });
     const forceFresh =
       searchParams.get("view")!=="landing" && (searchParams.get("fresh") === "true" ||
       searchParams.get("force") === "true");
@@ -1786,8 +1780,6 @@ export async function POST(req: NextRequest) {
     const envSecret = process.env.SYNC_SECRET || process.env.WEBHOOK_SECRET;
     const webhook =
       envSecret && req.headers.get("authorization") === `Bearer ${envSecret}`;
-    if (!webhook && !(await isSectionUnlocked("workspace")))
-      return NextResponse.json({ success: false }, { status: 401 });
 
     const data = await refreshSheets();
     saveSheetsData(data);

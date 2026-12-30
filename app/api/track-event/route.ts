@@ -1,4 +1,3 @@
-import { isSectionUnlocked } from "@/lib/auth";
 import { dashboardPeriod, dailyTraffic } from "@/lib/dashboard-traffic";
 import { getCurrentWibMonth } from "@/lib/cloudflare-r2";
 import { NextRequest, NextResponse } from "next/server";
@@ -36,8 +35,6 @@ export async function OPTIONS() {
 // GET: returns aggregated statistics for Antrian Cek Mata & Web Photobooth (100% REAL from Cloudflare R2)
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
-  if (!(await isSectionUnlocked("workspace")))
-    return NextResponse.json({ success: false }, { status: 401 });
   const cycle = searchParams.get("cycle");
   if (cycle !== null) {
     const range = dashboardPeriod(cycle);
