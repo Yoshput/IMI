@@ -171,7 +171,7 @@ export function RoadmapPreviewLab() {
   const [previewRole, setPreviewRole] = useState<"direksi" | "pic" | "kreator">("direksi");
 
   useEffect(() => {
-    fetch("/api/weather?branch=all&source=bmkg")
+    fetch("/api/weather?branch=all&source=bmkg-nowcast")
       .then((r) => r.json())
       .then((d) => {
         if (d?.ok && Array.isArray(d.branches)) setBranchesWeather(d.branches);

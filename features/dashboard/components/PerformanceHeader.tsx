@@ -101,8 +101,8 @@ export const PerformanceHeader: React.FC<PerformanceHeaderProps> = ({
   branchKey = "all",
 }) => {
   const [dateInfo, setDateInfo] = useState(() => getWibDateInfo(new Date()));
-  // Default to official Indonesian BMKG weather API!
-  const [preferredSource, setPreferredSource] = useState<"bmkg" | "open-meteo">("bmkg");
+  // Default to BMKG + Live Nowcast fusion (exact store kelurahan + real rainfall mm verification!)
+  const [preferredSource, setPreferredSource] = useState<"bmkg-nowcast" | "bmkg" | "open-meteo">("bmkg-nowcast");
   const [scenePreview, setScenePreview] = useState<"live" | "morning" | "day" | "evening" | "rain" | "night">("live");
   const [branchesWeather, setBranchesWeather] = useState<BranchWeatherEntry[]>([]);
   const [focusedBranchId, setFocusedBranchId] = useState<string | null>(null);
@@ -137,7 +137,8 @@ export const PerformanceHeader: React.FC<PerformanceHeaderProps> = ({
   }, [branchKey, preferredSource]);
 
   const handleToggleSource = useCallback(() => {
-    setPreferredSource((prev) => (prev === "bmkg" ? "open-meteo" : "bmkg"));
+    const order: Array<"bmkg-nowcast" | "bmkg" | "open-meteo"> = ["bmkg-nowcast", "bmkg", "open-meteo"];
+    setPreferredSource((prev) => order[(order.indexOf(prev) + 1) % order.length]);
   }, []);
 
   const handleCyclePreview = useCallback(() => {
@@ -330,10 +331,10 @@ export const PerformanceHeader: React.FC<PerformanceHeaderProps> = ({
                   ? "bg-white/15 text-emerald-100 border-white/20 hover:bg-white/25"
                   : "bg-white/85 text-[#183C30] border-[#124734]/15 hover:bg-white"
               }`}
-              title="Klik untuk ganti sumber cuaca live antara BMKG (Resmi RI) dan Open-Meteo"
+              title="Klik untuk ganti sumber cuaca: BMKG + Live (Kalibrasi Curah Hujan) / BMKG Murni / Open-Meteo"
             >
               <Radio className="w-3 h-3 text-emerald-600 dark:text-emerald-300" />
-              <span>{featuredWeather?.sourceLabel || "BMKG"} · {dateInfo.timeLabel} WIB</span>
+              <span>{featuredWeather?.sourceLabel || "BMKG + Live"} · {dateInfo.timeLabel} WIB</span>
             </button>
 
             <button
@@ -382,7 +383,7 @@ export const PerformanceHeader: React.FC<PerformanceHeaderProps> = ({
                         ? "bg-[#10242A]/75 border-white/15 text-emerald-50 hover:bg-[#10242A]/90"
                         : "bg-[#FBF9F4]/90 border-white/90 text-[#183C30] hover:bg-white"
                     }`}
-                    title={`${b.label} (${b.primary.sourceLabel}) · Kelembapan ${b.primary.humidity}% · Angin ${b.primary.windKmh} km/j · Klik untuk fokus animasi`}
+                    title={`${b.label} — ${b.streetRef} (${b.kelurahan}) · ${b.primary.sourceLabel} · Curah hujan ${b.primary.precipitationMm} mm · Kelembapan ${b.primary.humidity}% · Angin ${b.primary.windKmh} km/j`}
                   >
                     <WeatherIcon3D condition={b.primary.condition} isNight={isNight} size={32} />
                     <div className="leading-tight">

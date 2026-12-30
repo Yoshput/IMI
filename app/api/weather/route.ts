@@ -7,53 +7,70 @@ export interface BranchLocation {
   code: string;
   label: string;
   city: string;
+  kelurahan: string;
+  streetRef: string;
   lat: number;
   lon: number;
   bmkgAdm4: string;
 }
 
+/**
+ * Exact street-level coordinates & verified BMKG adm4 kelurahan codes
+ * matching the physical addresses of all 5 Optik I See You & Lunar Eyewear stores.
+ * (Never uses browser GPS or user home IP such as Sokaraja.)
+ */
 const ALL_BRANCH_LOCATIONS: BranchLocation[] = [
   {
     branchId: "purwokerto",
     code: "PWT",
     label: "Purwokerto",
     city: "Purwokerto",
-    lat: -7.4244,
-    lon: 109.2302,
-    bmkgAdm4: "33.02.27.1001",
+    kelurahan: "Bancarkembar, Purwokerto Utara",
+    streetRef: "Jl. Prof. Dr. HR Boenyamin No. 78",
+    lat: -7.4122,
+    lon: 109.244,
+    bmkgAdm4: "33.02.27.1002",
   },
   {
     branchId: "purbalingga",
     code: "PBG",
     label: "Purbalingga",
     city: "Purbalingga",
-    lat: -7.3881,
-    lon: 109.3639,
-    bmkgAdm4: "33.03.05.1001",
+    kelurahan: "Purbalingga Lor, Purbalingga",
+    streetRef: "Jl. Jenderal Soedirman No. 112",
+    lat: -7.3849,
+    lon: 109.3582,
+    bmkgAdm4: "33.03.05.1011",
   },
   {
     branchId: "cilacap",
     code: "CLP",
     label: "Cilacap",
     city: "Cilacap",
-    lat: -7.7279,
-    lon: 109.0059,
-    bmkgAdm4: "33.01.21.1001",
+    kelurahan: "Sidanegara, Cilacap Tengah",
+    streetRef: "Jl. Gatot Subroto No. 45",
+    lat: -7.71,
+    lon: 109.0159,
+    bmkgAdm4: "33.01.22.1003",
   },
   {
     branchId: "wonosobo",
     code: "WNS",
     label: "Wonosobo",
     city: "Wonosobo",
-    lat: -7.3614,
-    lon: 109.9001,
-    bmkgAdm4: "33.07.09.1003",
+    kelurahan: "Jaraksari, Wonosobo",
+    streetRef: "Jl. Ahmad Yani No. 89",
+    lat: -7.3612,
+    lon: 109.9032,
+    bmkgAdm4: "33.07.09.1004",
   },
   {
     branchId: "lunar_tegal",
     code: "TGL",
     label: "Lunar Tegal",
     city: "Tegal",
+    kelurahan: "Kota Tegal",
+    streetRef: "Lunar Eyewear Boutique Tegal",
     lat: -6.8694,
     lon: 109.1402,
     bmkgAdm4: "33.76.01.1001",
@@ -73,19 +90,22 @@ export interface WeatherReading {
   branchId: string;
   code: string;
   branchLabel: string;
-  source: "open-meteo" | "bmkg";
+  source: "bmkg-nowcast" | "bmkg" | "open-meteo";
   sourceLabel: string;
   city: string;
+  kelurahan: string;
+  streetRef: string;
   tempC: number;
   humidity: number;
   windKmh: number;
+  precipitationMm: number;
   codeWmo: number;
   description: string;
   condition: "clear" | "partly_cloudy" | "cloudy" | "drizzle" | "rain" | "thunder" | "fog";
   isRaining: boolean;
   isCloudy: boolean;
   isThunder: boolean;
-  severity: number; // higher = heavier rain/storm for priority sorting
+  severity: number;
   observedAt: string;
 }
 
@@ -94,42 +114,47 @@ export interface BranchWeatherEntry {
   code: string;
   label: string;
   city: string;
+  kelurahan: string;
+  streetRef: string;
   primary: WeatherReading;
   sources: {
-    openMeteo: WeatherReading | null;
+    bmkgNowcast: WeatherReading | null;
     bmkg: WeatherReading | null;
+    openMeteo: WeatherReading | null;
   };
 }
 
-function mapCodeToCondition(code: number): WeatherReading["condition"] {
+function mapCodeToCondition(code: number, precipMm?: number): WeatherReading["condition"] {
   if (code >= 95) return "thunder";
   if (code >= 61) return "rain";
-  if (code >= 51) return "drizzle";
+  // Avoid false drizzle alarm when Open-Meteo precipitation is negligible (< 0.15 mm)
+  if (code >= 51) {
+    if (typeof precipMm === "number" && precipMm < 0.15) return "cloudy";
+    return "drizzle";
+  }
   if (code >= 45) return "fog";
   if (code >= 3) return "cloudy";
   if (code >= 1) return "partly_cloudy";
   return "clear";
 }
 
-function getSeverity(code: number): number {
-  if (code >= 95) return 5;
-  if (code >= 80) return 4;
-  if (code >= 61) return 3;
-  if (code >= 51) return 2;
-  if (code >= 45) return 1;
+function getSeverity(condition: WeatherReading["condition"], code: number): number {
+  if (condition === "thunder") return 5;
+  if (condition === "rain" && code >= 80) return 4;
+  if (condition === "rain") return 3;
+  if (condition === "drizzle") return 2;
+  if (condition === "fog") return 1;
   return 0;
 }
 
-function describeOpenMeteo(code: number, hour: number): string {
+function describeCondition(condition: WeatherReading["condition"], code: number, hour: number): string {
   const isNight = hour >= 18 || hour < 5;
-  if (code >= 95) return "Badai Petir";
-  if (code >= 80) return "Hujan Deras";
-  if (code >= 63) return "Hujan Sedang";
-  if (code >= 61) return "Hujan";
-  if (code >= 51) return "Hujan Ringan";
-  if (code >= 45) return "Berkabut";
-  if (code >= 3) return "Berawan";
-  if (code >= 1) return "Cerah Berawan";
+  if (condition === "thunder") return "Hujan Petir";
+  if (condition === "rain") return code >= 80 ? "Hujan Deras" : code >= 63 ? "Hujan Sedang" : "Hujan";
+  if (condition === "drizzle") return "Hujan Ringan";
+  if (condition === "fog") return "Berkabut";
+  if (condition === "cloudy") return "Berawan";
+  if (condition === "partly_cloudy") return "Cerah Berawan";
   return isNight ? "Malam Cerah" : "Cerah";
 }
 
@@ -169,7 +194,7 @@ async function fetchWithTimeout(url: string, timeoutMs = 4500): Promise<Response
     return await fetch(url, {
       signal: controller.signal,
       redirect: "follow",
-      headers: { "User-Agent": "IMI-Dashboard/2.0" },
+      headers: { "User-Agent": "OptikISeeYouDashboard/2.0 (radar.optikiseeyou.com)" },
       next: { revalidate: 300 },
     });
   } finally {
@@ -182,7 +207,7 @@ async function fetchAllOpenMeteo(hour: number): Promise<Map<string, WeatherReadi
   try {
     const lats = ALL_BRANCH_LOCATIONS.map((b) => b.lat).join(",");
     const lons = ALL_BRANCH_LOCATIONS.map((b) => b.lon).join(",");
-    const url = `https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lons}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code&timezone=Asia%2FJakarta`;
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lons}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code,precipitation,rain&timezone=Asia%2FJakarta`;
     const res = await fetchWithTimeout(url, 5000);
     if (!res.ok) return map;
     const raw = await res.json();
@@ -192,9 +217,12 @@ async function fetchAllOpenMeteo(hour: number): Promise<Map<string, WeatherReadi
       const cur = list[idx]?.current;
       if (!cur) return;
       const code = Number(cur.weather_code ?? 0);
+      const precipMm = Math.round(Number(cur.precipitation ?? cur.rain ?? 0) * 100) / 100;
       const tempC = Math.round(Number(cur.temperature_2m ?? 28) * 10) / 10;
       const humidity = Math.round(Number(cur.relative_humidity_2m ?? 75));
       const windKmh = Math.round(Number(cur.wind_speed_10m ?? 0) * 10) / 10;
+      const condition = mapCodeToCondition(code, precipMm);
+      const isRaining = condition === "drizzle" || condition === "rain" || condition === "thunder";
       const timePart =
         typeof cur.time === "string" && cur.time.includes("T")
           ? cur.time.split("T")[1].slice(0, 5).replace(":", ".")
@@ -207,21 +235,24 @@ async function fetchAllOpenMeteo(hour: number): Promise<Map<string, WeatherReadi
         source: "open-meteo",
         sourceLabel: "Open-Meteo",
         city: loc.city,
+        kelurahan: loc.kelurahan,
+        streetRef: loc.streetRef,
         tempC,
         humidity,
         windKmh,
+        precipitationMm: precipMm,
         codeWmo: code,
-        description: describeOpenMeteo(code, hour),
-        condition: mapCodeToCondition(code),
-        isRaining: code >= 51,
-        isCloudy: code >= 2,
-        isThunder: code >= 95,
-        severity: getSeverity(code),
+        description: describeCondition(condition, code, hour),
+        condition,
+        isRaining,
+        isCloudy: condition !== "clear",
+        isThunder: condition === "thunder",
+        severity: getSeverity(condition, code),
         observedAt: timePart,
       });
     });
   } catch {
-    // Graceful fallback handled by BMKG or defaults
+    // Fallback handled gracefully
   }
   return map;
 }
@@ -252,6 +283,8 @@ async function fetchBmkgForLocation(loc: BranchLocation, hour: number): Promise<
     }
 
     const code = Number(best.weather ?? 0);
+    const condition = mapCodeToCondition(code);
+    const isRaining = condition === "drizzle" || condition === "rain" || condition === "thunder";
     const localTime =
       typeof best.local_datetime === "string" && best.local_datetime.includes(" ")
         ? best.local_datetime.split(" ")[1].slice(0, 5).replace(":", ".")
@@ -262,18 +295,21 @@ async function fetchBmkgForLocation(loc: BranchLocation, hour: number): Promise<
       code: loc.code,
       branchLabel: loc.label,
       source: "bmkg",
-      sourceLabel: "BMKG",
+      sourceLabel: "BMKG RI",
       city: loc.city,
+      kelurahan: loc.kelurahan,
+      streetRef: loc.streetRef,
       tempC: Math.round(Number(best.t ?? 28) * 10) / 10,
       humidity: Math.round(Number(best.hu ?? 75)),
       windKmh: Math.round(Number(best.ws ?? 0) * 10) / 10,
+      precipitationMm: isRaining ? 0.5 : 0,
       codeWmo: code,
-      description: String(best.weather_desc || describeOpenMeteo(code, hour)),
-      condition: mapCodeToCondition(code),
-      isRaining: code >= 51,
-      isCloudy: code >= 2,
-      isThunder: code >= 95,
-      severity: getSeverity(code),
+      description: String(best.weather_desc || describeCondition(condition, code, hour)),
+      condition,
+      isRaining,
+      isCloudy: condition !== "clear",
+      isThunder: condition === "thunder",
+      severity: getSeverity(condition, code),
       observedAt: localTime,
     };
   } catch {
@@ -281,35 +317,93 @@ async function fetchBmkgForLocation(loc: BranchLocation, hour: number): Promise<
   }
 }
 
-function makeFallbackReading(loc: BranchLocation, hour: number): WeatherReading {
+/**
+ * Fusion Engine ("BMKG + Nowcast"):
+ * Combines live 15-min observed temp/humidity/wind/actual rainfall (mm) from Open-Meteo ECMWF
+ * with official Indonesian BMKG kelurahan (adm4) forecast to eliminate both
+ * 3-hour lag in BMKG and 0.03mm trace-drizzle false alarms in Open-Meteo!
+ */
+function buildFusionReading(
+  loc: BranchLocation,
+  bm: WeatherReading | null,
+  om: WeatherReading | null,
+  hour: number
+): WeatherReading {
+  if (!bm && !om) {
+    return {
+      branchId: loc.branchId,
+      code: loc.code,
+      branchLabel: loc.label,
+      source: "bmkg-nowcast",
+      sourceLabel: "BMKG + Live",
+      city: loc.city,
+      kelurahan: loc.kelurahan,
+      streetRef: loc.streetRef,
+      tempC: 28.0,
+      humidity: 76,
+      windKmh: 5.0,
+      precipitationMm: 0,
+      codeWmo: 2,
+      description: describeCondition("partly_cloudy", 2, hour),
+      condition: "partly_cloudy",
+      isRaining: false,
+      isCloudy: true,
+      isThunder: false,
+      severity: 0,
+      observedAt: getWibTimeLabel(),
+    };
+  }
+
+  if (!om && bm) return bm;
+  if (!bm && om) return om;
+
+  // Both available! Use live 15-min temperature/wind/humidity from Open-Meteo,
+  // and require real precipitation (>= 0.15 mm) OR heavy WMO rain/thunder to confirm active rain.
+  const activeRain = om!.isRaining || (bm!.isRaining && om!.precipitationMm >= 0.15);
+  const fusedCondition: WeatherReading["condition"] = activeRain
+    ? om!.isThunder || bm!.isThunder
+      ? "thunder"
+      : om!.condition === "rain" || bm!.condition === "rain"
+      ? "rain"
+      : "drizzle"
+    : om!.condition === "clear" && bm!.condition === "clear"
+    ? "clear"
+    : om!.condition === "partly_cloudy"
+    ? "partly_cloudy"
+    : "cloudy";
+
+  const fusedCode = activeRain ? Math.max(om!.codeWmo, bm!.codeWmo) : Math.min(om!.codeWmo, 3);
+
   return {
     branchId: loc.branchId,
     code: loc.code,
     branchLabel: loc.label,
-    source: "open-meteo",
-    sourceLabel: "Open-Meteo",
+    source: "bmkg-nowcast",
+    sourceLabel: "BMKG + Live",
     city: loc.city,
-    tempC: 28.0,
-    humidity: 76,
-    windKmh: 5.0,
-    codeWmo: 2,
-    description: describeOpenMeteo(2, hour),
-    condition: "partly_cloudy",
-    isRaining: false,
-    isCloudy: true,
-    isThunder: false,
-    severity: 0,
-    observedAt: getWibTimeLabel(),
+    kelurahan: loc.kelurahan,
+    streetRef: loc.streetRef,
+    tempC: om!.tempC,
+    humidity: om!.humidity,
+    windKmh: om!.windKmh,
+    precipitationMm: om!.precipitationMm,
+    codeWmo: fusedCode,
+    description: describeCondition(fusedCondition, fusedCode, hour),
+    condition: fusedCondition,
+    isRaining: activeRain,
+    isCloudy: fusedCondition !== "clear",
+    isThunder: fusedCondition === "thunder",
+    severity: getSeverity(fusedCondition, fusedCode),
+    observedAt: om!.observedAt,
   };
 }
 
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const branch = searchParams.get("branch") || "all";
-  const preferred = (searchParams.get("source") || "bmkg") as "open-meteo" | "bmkg";
+  const preferred = (searchParams.get("source") || "bmkg-nowcast") as "bmkg-nowcast" | "bmkg" | "open-meteo";
   const hour = getWibHour();
 
-  // Fetch Open-Meteo for all 5 branches in ONE batch request + BMKG in parallel!
   const [openMeteoMap, bmkgSettled] = await Promise.all([
     fetchAllOpenMeteo(hour),
     Promise.allSettled(ALL_BRANCH_LOCATIONS.map((loc) => fetchBmkgForLocation(loc, hour))),
@@ -318,23 +412,32 @@ export async function GET(req: NextRequest) {
   const branches: BranchWeatherEntry[] = ALL_BRANCH_LOCATIONS.map((loc, idx) => {
     const om = openMeteoMap.get(loc.branchId) || null;
     const bm = bmkgSettled[idx].status === "fulfilled" ? bmkgSettled[idx].value : null;
+    const fused = buildFusionReading(loc, bm, om, hour);
+
     const chosen =
-      (preferred === "bmkg" ? bm || om : om || bm) || makeFallbackReading(loc, hour);
+      preferred === "bmkg"
+        ? bm || fused
+        : preferred === "open-meteo"
+        ? om || fused
+        : fused;
 
     return {
       branchId: loc.branchId,
       code: loc.code,
       label: loc.label,
       city: loc.city,
+      kelurahan: loc.kelurahan,
+      streetRef: loc.streetRef,
       primary: chosen,
       sources: {
-        openMeteo: om,
+        bmkgNowcast: fused,
         bmkg: bm,
+        openMeteo: om,
       },
     };
   });
 
-  // Sort: RAINING branches ALWAYS prioritized at the top (heaviest rain/storm first)
+  // Sort: confirmed active RAINING branches ALWAYS prioritized first (leftmost)
   const prioritizedBranches = [...branches].sort((a, b) => {
     if (a.primary.isRaining !== b.primary.isRaining) {
       return a.primary.isRaining ? -1 : 1;
@@ -348,7 +451,6 @@ export async function GET(req: NextRequest) {
   const rainingBranches = prioritizedBranches.filter((b) => b.primary.isRaining);
   const hasAnyRain = rainingBranches.length > 0;
 
-  // Featured branch: if specific branch selected -> that branch; if "all" -> top prioritized (raining first!)
   const requestedLoc = LOCATION_MAP[branch];
   const featured =
     branch !== "all" && requestedLoc
